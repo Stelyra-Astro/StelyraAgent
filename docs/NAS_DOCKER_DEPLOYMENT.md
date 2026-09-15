@@ -1,8 +1,21 @@
 # StelyraAgent NAS Docker 部署与热修复手册
 
-更新时间：2026-08-30  
+更新时间：2026-08-31
 适用项目：StelyraAgent  
 适用环境：Mac + Colima Buildx → QNAP NAS / Container Station
+
+## 当前 LAN 部署状态
+
+当前 LAN 部署已完成 Runtime/Admin 实际部署，并已完成 DeepSeek provider smoke 与实体 iPhone Agent 联调：
+
+```text
+Runtime  http://192.168.0.103:8787  healthy
+Admin    http://192.168.0.103:8788  running
+```
+
+两个 `linux/amd64` 镜像已经通过 Mac/Colima Buildx 构建并传到 NAS，iOS Debug 版已在实体 iPhone 12 mini 安装、启动并与旧 Interstellar App 并存。
+
+**注意：随后进行了 standalone cleanup。** 当前源码已改为独立 Bundle ID `com.xiaoguiwk.stelyraagent`、独立 Sign in with Apple entitlement、单一 Agent 根界面以及干净的 production target。因此需要重新 Xcode build/install 才能验证最新 iOS 代码。Runtime 在 Apple 登录测试前也必须确认 NAS `.env` 中的 `APPLE_CLIENT_ID` / `APP_STORE_BUNDLE_ID` / IAP product mapping 与新的 Bundle ID 一致。
 
 ## 1. NAS 已探明环境
 
@@ -206,8 +219,29 @@ Admin 热修复只替换 `stelyraagent-admin`；Runtime 热修复只替换 `stel
 
 部署前已确认 Docker 基础设施可用，但以下项目状态必须在实际执行时记录：
 
-- 真实 Runtime `.env` 尚未由用户填写 Provider Key。
-- 本次首轮可先使用 `deploy/nas/runtime-prekey.env` 完成局域网真机安装；这不是生产配置。
+- 当前真实 Runtime `.env` 已由用户填写 DeepSeek Provider Key；Key 只保留在 NAS 未跟踪 `.env`，本手册和报告不记录其值。
+- `deploy/nas/runtime-prekey.env` 仍只用于无 Key 的局域网安装/故障路径验证，不是当前 DeepSeek 运行配置。
 - NAS 外部 HTTPS、反向代理和公网域名尚未确认，本手册只覆盖 LAN 部署。
-- Apple Sign in、App Store Server API、StoreKit/TestFlight 凭据尚未验证。
-- Provider smoke test 必须等用户填写 Key 后再执行。
+- 当前独立 App 的 Apple Sign in 已在真机确认；App Store Server API、StoreKit/TestFlight 凭据仍尚未完成完整交易验收。
+- DeepSeek provider smoke 已执行；当前启用的是 `deepseek-v4-flash`，推理强度为 `low`。
+
+## 8. 2026-08-31 当前验收快照
+
+本次 standalone-clean 合并后的 Runtime 已按本手册在 NAS 上重新创建；Admin
+保持原镜像不变。当前实际状态：
+
+| 项目 | 实际值 |
+| --- | --- |
+| Runtime 镜像 | `stelyraagent/runtime:deepseek-flash-low-20260830` |
+| Admin 镜像 | `stelyraagent/admin:0c4d10e` |
+| Runtime | `healthy`，`http://192.168.0.103:8787/health` 返回 `ok: true` |
+| Admin | 运行中，`http://192.168.0.103:8788/` 返回 HTTP 200 |
+| Bundle/App Store 配置 | `com.xiaoguiwk.stelyraagent` |
+| IAP product mapping | `com.xiaoguiwk.stelyraagent.credits10` → `10` Credits |
+| `/v1/models` | 1 个产品模型 `standard`；服务端映射到 DeepSeek `deepseek-v4-flash`，推理强度 `low` |
+| SQLite | named volume 可读；Runtime recreate 后数据仍保留 |
+| 当前账户/积分验证 | 真实 iPhone Agent Run 已完成 ACK/commit；测试取消路径均 release；当前钱包快照为 available 79 / reserved 2 / spent 19 |
+
+本次 iOS-only 真机清理没有改变 Runtime 源码，因此没有重复构建 Runtime 镜像；当前镜像已经包含本轮之前完成的 DeepSeek 配置。若后续修改 Runtime
+源码、Bundle/Apple 配置或 IAP 映射，必须按本手册重新 buildx、传输并 recreate
+受影响服务。Provider Key 仍只能填写在 NAS 的未跟踪 `.env`，不得进入 Git、镜像、报告或交付 ZIP。

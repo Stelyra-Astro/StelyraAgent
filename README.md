@@ -1,11 +1,39 @@
-# StelyraAgent — Phase 1–3 source checkpoint
+# Stelyra Agent
 
-2026-08-30 source delivery based on the frozen StelyraAgent v1 specification.
+Standalone astrology Agent project. This repository is **not** the old Stelyra/Interstellar app with an Agent tab.
 
-- `stelyraagent-ios/` — local conversations/profiles/assets, AstroCore bridge, all v1 capabilities, Theme/Resolution/Technique planning support, model picker and bounded follow-up memory.
-- `stelyraagent-runtime/` — independent Node.js/TypeScript Runtime + SQLite + DeepSeek/OpenRouter providers + Model/Scope/Evidence/Output/Safety policies + Auth/Credits/IAP + Docker.
-- `stelyraagent-admin/` — independent React/Vite Admin + Docker, including Models and Provider Usage.
-- `docs/RELAY_POLICY_CONFIG.md` — production Relay business/safety configuration checklist.
-- `docker-compose.yml` — two-container NAS topology.
+```text
+stelyraagent-ios/       standalone iOS app + local AstroCore/tools/assets
+stelyraagent-runtime/   Node 22 / TypeScript / Hono / SQLite Agent Runtime + AI relay
+stelyraagent-admin/     React/Vite operational Admin
+```
 
-The source now covers the specified Phase 1, Phase 2 and Phase 3 feature scope. Real Xcode, Docker, Apple Sandbox/TestFlight and live-provider integration remains a separate final integration pass.
+## Product boundary
+
+- iOS Bundle ID: `com.xiaoguiwk.stelyraagent`
+- Main UI: one Stelyra Agent conversation surface, following the supplied HTML prototype
+- Sign in with Apple is the only server-account creation path
+- Profiles, conversations, chart assets and long-term memory remain local by default
+- Astrology calculation is local/deterministic; AI interprets validated Evidence
+- Runtime owns Auth, Account/Wallet, Credits/IAP, Model/Scope/Safety policy and temporary Agent Runs
+- Admin only talks to Runtime Admin APIs
+
+Legacy Interstellar Commerce, Relay, Reports, Today/Ask tab shell, ContentKit/private report resources and old Premium StoreKit products are intentionally excluded from the production target.
+
+## Deployment
+
+The LAN deployment procedure is documented in `docs/NAS_DOCKER_DEPLOYMENT.md`.
+
+Current Debug Runtime target:
+
+```text
+http://192.168.0.103:8787
+```
+
+Provider secrets belong only in the NAS Runtime `.env`; never put them in iOS, Git, screenshots, logs or delivery ZIPs.
+
+Before device Apple-login testing, follow `docs/APPLE_SIGN_IN_SETUP.md`.
+
+To provide the local RevenueCat iOS Public SDK Key, follow `docs/REVENUECAT_SETUP.md`.
+
+See `DEVELOPMENT_STATUS.md` for the latest verified state and remaining integration work.

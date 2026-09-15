@@ -87,7 +87,7 @@ const appleStoreVerifierConfig = loadAppleStoreVerifierConfig(process.env);
 const transactionVerifier = appleStoreVerifierConfig
   ? await createAppleStoreTransactionVerifier(appleStoreVerifierConfig)
   : new RejectingStoreTransactionVerifier();
-const appleClientId = process.env.APPLE_CLIENT_ID ?? 'com.example.stelyraagent';
+const appleClientId = process.env.APPLE_CLIENT_ID ?? 'com.xiaoguiwk.stelyraagent';
 const appleVerifier = new AppleIdentityVerifier(appleClientId);
 const appleTokenExchange = new AppleTokenExchange(appleClientId, process.env.APPLE_CLIENT_SECRET);
 const secretBox = process.env.DATA_ENCRYPTION_KEY ? new SecretBox(process.env.DATA_ENCRYPTION_KEY) : null;

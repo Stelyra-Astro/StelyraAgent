@@ -1,4 +1,5 @@
 import Foundation
+import RevenueCat
 import StoreKit
 
 struct AgentStoreKitDestructiveActionPreflight: Equatable, Sendable {
@@ -11,10 +12,15 @@ struct AgentStoreKitDestructiveActionPreflight: Equatable, Sendable {
 final class AgentStoreKitCoordinator: ObservableObject {
     typealias ReconcileHandler = @MainActor @Sendable (Transaction, String) async throws -> Bool
 
+    enum PurchaseOutcome: Sendable {
+        case credited
+        case pending
+        case userCancelled
+    }
+
     @Published private(set) var pendingProductIDs: Set<String>
     @Published private(set) var lastError: String?
 
-    private var updatesTask: Task<Void, Never>?
     private let reconcileHandler: ReconcileHandler
     private let defaults: UserDefaults
     private let pendingKey = "stelyraagent.storekit.pending-products.v1"
@@ -25,25 +31,16 @@ final class AgentStoreKitCoordinator: ObservableObject {
         self.pendingProductIDs = Set(defaults.stringArray(forKey: pendingKey) ?? [])
     }
 
-    deinit { updatesTask?.cancel() }
-
     var hasPendingPurchase: Bool { !pendingProductIDs.isEmpty }
 
-    func start() {
-        guard updatesTask == nil else { return }
-        updatesTask = Task { [weak self] in
-            for await verification in Transaction.updates {
-                guard let self else { return }
-                await handle(verification)
-            }
-        }
-        Task { [weak self] in
-            guard let self else { return }
-            await reconcileUnfinished()
-        }
-    }
+    /// RevenueCat owns the StoreKit transaction listener. This coordinator is the
+    /// single app-owned bridge used by RevenueCat's `.myApp` completion mode:
+    /// StoreKit 2 purchase -> RevenueCat recordPurchase -> Runtime JWS reconcile
+    /// -> finish only after the Runtime confirms wallet delivery.
+    func purchase(package: RevenueCat.Package, appAccountToken: UUID) async throws -> PurchaseOutcome {
+        guard Purchases.isConfigured else { throw StoreError.revenueCatNotConfigured }
 
-    func purchase(productID: String, appAccountToken: UUID) async throws {
+        let productID = package.storeProduct.productIdentifier
         let products = try await Product.products(for: [productID])
         guard let product = products.first else {
             throw StoreError.productUnavailable(productID)
@@ -52,20 +49,45 @@ final class AgentStoreKitCoordinator: ObservableObject {
         let result = try await product.purchase(options: [.appAccountToken(appAccountToken)])
         switch result {
         case let .success(verification):
-            await handle(verification)
+            switch verification {
+            case let .verified(transaction):
+                // RevenueCat is the catalog/purchase SDK, but Runtime remains the
+                // financial authority. In observer mode record the same verified
+                // StoreKit result without allowing RevenueCat to finish it.
+                do {
+                    _ = try await Purchases.shared.recordPurchase(result)
+                } catch {
+                    // Runtime reconciliation below still uses Apple's verified JWS.
+                    // RevenueCat's own transaction listener can retry its telemetry.
+                }
+                guard await reconcileAndFinishIfDelivered(
+                    transaction,
+                    jwsRepresentation: verification.jwsRepresentation
+                ) else {
+                    throw StoreError.runtimeDidNotCredit
+                }
+                return .credited
+            case let .unverified(transaction, error):
+                lastError = "Unverified StoreKit transaction \(transaction.id): \(error.localizedDescription)"
+                throw StoreError.unverifiedTransaction(transaction.id)
+            }
         case .pending:
             markPending(productID)
+            return .pending
         case .userCancelled:
-            break
+            return .userCancelled
         @unknown default:
-            break
+            throw StoreError.purchaseUnavailable(productID)
         }
     }
 
-    func reconcileUnfinished() async {
+    @discardableResult
+    func reconcileUnfinished() async -> Bool {
+        var allDelivered = true
         for await verification in Transaction.unfinished {
-            await handle(verification)
+            if !(await handle(verification)) { allDelivered = false }
         }
+        return allDelivered
     }
 
     func prepareForAccountDestructiveAction() async -> AgentStoreKitDestructiveActionPreflight {
@@ -91,12 +113,13 @@ final class AgentStoreKitCoordinator: ObservableObject {
         )
     }
 
-    private func handle(_ verification: VerificationResult<Transaction>) async {
+    private func handle(_ verification: StoreKit.VerificationResult<Transaction>) async -> Bool {
         switch verification {
         case let .verified(transaction):
-            await reconcileAndFinishIfDelivered(transaction, jwsRepresentation: verification.jwsRepresentation)
+            return await reconcileAndFinishIfDelivered(transaction, jwsRepresentation: verification.jwsRepresentation)
         case let .unverified(transaction, error):
             lastError = "Unverified StoreKit transaction \(transaction.id): \(error.localizedDescription)"
+            return false
         }
     }
 
@@ -136,10 +159,18 @@ final class AgentStoreKitCoordinator: ObservableObject {
 extension AgentStoreKitCoordinator {
     enum StoreError: Error, LocalizedError {
         case productUnavailable(String)
+        case purchaseUnavailable(String)
+        case revenueCatNotConfigured
+        case runtimeDidNotCredit
+        case unverifiedTransaction(UInt64)
 
         var errorDescription: String? {
             switch self {
             case let .productUnavailable(productID): "The App Store product \(productID) is unavailable."
+            case let .purchaseUnavailable(productID): "The App Store purchase for \(productID) could not be completed."
+            case .revenueCatNotConfigured: "Credits purchasing is not configured until an identified Stelyra account is active."
+            case .runtimeDidNotCredit: "The purchase is still waiting for secure Runtime wallet delivery."
+            case let .unverifiedTransaction(transactionID): "The App Store transaction \(transactionID) could not be verified."
             }
         }
     }

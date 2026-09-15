@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stelyra Agent Prototype v3</title>
+<style>
+:root{
+  --bg:#07080d;--panel:#10121a;--panel2:#161923;--line:rgba(255,255,255,.10);
+  --line2:rgba(255,255,255,.055);--text:#f5f2f8;--muted:#97939f;--soft:#c9c4cf;
+  --accent:#c0aeff;--accent2:#7dd7ff;--good:#9ed8b7;--warn:#e8c982;--danger:#e7a3a3;
+  --shadow:0 18px 64px rgba(0,0,0,.38);--r:22px
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#030408;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif}
+button,input,textarea{font:inherit}
+button{color:inherit}
+.stage{
+  min-height:100vh;padding:20px 12px 42px;
+  background:
+    radial-gradient(circle at 48% -10%,rgba(115,83,205,.20),transparent 31rem),
+    radial-gradient(circle at 92% 24%,rgba(67,165,204,.09),transparent 24rem),
+    linear-gradient(180deg,#080910,#05060a)
+}
+.phone{
+  width:min(100%,430px);min-height:870px;margin:auto;border-radius:38px;overflow:hidden;
+  position:relative;background:linear-gradient(180deg,rgba(11,12,18,.98),rgba(7,8,13,.99));
+  border:1px solid rgba(255,255,255,.08);box-shadow:var(--shadow)
+}
+.status{height:34px;padding:0 23px 7px;display:flex;justify-content:space-between;align-items:end;font-size:12px}
+.status .right{display:flex;gap:6px;align-items:center}
+.dot{width:7px;height:7px;border:1px solid currentColor;border-radius:50%}
+.topbar{
+  height:60px;display:flex;align-items:center;gap:10px;padding:0 14px;
+  background:rgba(8,9,14,.80);backdrop-filter:blur(18px);border-bottom:1px solid var(--line2);
+  position:sticky;top:0;z-index:20
+}
+.titleWrap{min-width:0;flex:1;text-align:center}
+.topTitle{font-size:16px;font-weight:680;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topSub{font-size:10px;color:var(--muted);margin-top:2px}
+.iconBtn{width:38px;height:38px;border:0;border-radius:13px;background:rgba(255,255,255,.055);display:grid;place-items:center;cursor:pointer}
+.creditPill{
+  height:34px;border:1px solid var(--line);border-radius:999px;background:#12141d;
+  padding:0 10px;display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;white-space:nowrap
+}
+.creditPill .star{color:#f0d690}
+.screen{display:none;min-height:776px}
+.screen.active{display:block}
+.content{padding:16px 14px 118px}
+.back{font-size:24px;background:transparent}
+.hidden{display:none!important}
+
+/* empty / onboarding */
+.empty{
+  min-height:660px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+  padding:36px 24px 150px
+}
+.orbit{
+  width:118px;height:118px;border:1px solid rgba(192,174,255,.32);border-radius:50%;position:relative;margin-bottom:28px;
+  box-shadow:inset 0 0 35px rgba(130,99,225,.08),0 0 38px rgba(108,75,198,.05)
+}
+.orbit:before,.orbit:after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(125,215,255,.20)}
+.orbit:before{inset:17px}.orbit:after{inset:36px}
+.planet{position:absolute;width:7px;height:7px;border-radius:50%;background:#d8cdfd;box-shadow:0 0 15px rgba(216,205,253,.65)}
+.planet.p1{top:9px;left:54px}.planet.p2{right:9px;top:54px}.planet.p3{bottom:17px;left:20px}
+.empty h1{margin:0;font-size:29px;letter-spacing:-.04em;font-weight:720}
+.empty p{margin:9px 0 22px;color:var(--muted);font-size:13px;line-height:1.55;max-width:290px}
+.suggestions{width:100%;display:grid;gap:8px}
+.suggestion{
+  text-align:left;border:1px solid var(--line);border-radius:17px;padding:12px 13px;background:rgba(255,255,255,.028);
+  color:#d9d4df;font-size:13px;cursor:pointer
+}
+.suggestion small{display:block;color:#77737d;font-size:10px;margin-top:3px}
+
+/* chat */
+.message{margin:10px 0 18px}
+.userBubble{margin-left:58px;background:#202331;border:1px solid rgba(255,255,255,.06);padding:12px 14px;border-radius:18px 18px 5px 18px;font-size:15px;line-height:1.46}
+.agent{font-size:15px;line-height:1.58;color:#e9e6ed}
+.agent p{margin:0 0 11px}
+.contextCard{
+  border:1px solid var(--line);background:#11131b;border-radius:18px;padding:11px 12px;margin:8px 0 15px;
+  display:flex;align-items:center;gap:10px
+}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#272a38;border:1px solid rgba(255,255,255,.13);font-size:11px;font-weight:700}
+.contextText{flex:1;min-width:0}
+.contextText b{font-size:13px}.contextText span{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.analysisResult{margin:12px 0 16px;border:1px solid var(--line);background:linear-gradient(180deg,#141620,#10121a);border-radius:20px;overflow:hidden}
+.resultHead{padding:14px 14px 10px;display:flex;justify-content:space-between;gap:12px}
+.resultHead strong{font-size:15px}.done{font-size:12px;color:var(--good)}
+.chartStrip{display:flex;gap:9px;overflow:auto;padding:0 14px 14px;scrollbar-width:none}
+.miniChart{flex:0 0 108px;background:#0b0d13;border:1px solid var(--line);border-radius:16px;padding:10px;cursor:pointer}
+.miniWheel{height:58px;display:grid;place-items:center;margin-bottom:7px}
+.wheelTiny{width:54px;height:54px;border-radius:50%;border:1px solid #80779a;position:relative;box-shadow:inset 0 0 0 10px rgba(255,255,255,.015)}
+.wheelTiny:before,.wheelTiny:after{content:"";position:absolute;inset:8px;border:1px solid rgba(188,167,255,.28);border-radius:50%}.wheelTiny:after{inset:18px}
+.miniChart .k{font-size:12px;font-weight:600}.miniChart .m{font-size:10px;color:var(--muted);margin-top:2px}
+.resultFoot{border-top:1px solid var(--line2);display:flex;justify-content:space-between;align-items:center;padding:11px 14px;font-size:11px;color:var(--muted)}
+.textBtn{border:0;background:transparent;color:var(--accent2);cursor:pointer;font-weight:650;padding:3px 0}
+
+/* composer */
+.composerWrap{position:absolute;left:10px;right:10px;bottom:10px;z-index:21}
+.draftAttachments{display:flex;gap:7px;overflow:auto;padding:0 4px 7px;scrollbar-width:none}
+.draftChip{
+  flex:0 0 auto;border:1px solid var(--line);background:#171923;border-radius:12px;padding:7px 9px;display:flex;align-items:center;gap:7px;
+  font-size:11px;color:#d4cfda
+}
+.draftChip button{border:0;background:transparent;color:#77737e;padding:0;cursor:pointer}
+.composer{
+  background:rgba(23,25,34,.96);border:1px solid var(--line);border-radius:24px;padding:7px 7px 7px 8px;
+  display:flex;align-items:flex-end;gap:7px;backdrop-filter:blur(20px)
+}
+.plusBtn{width:38px;height:38px;border:0;background:rgba(255,255,255,.055);border-radius:50%;font-size:24px;line-height:1;cursor:pointer}
+textarea{flex:1;resize:none;border:0;outline:0;background:transparent;color:var(--text);min-height:38px;max-height:92px;padding:9px 4px 7px;font-size:15px;line-height:1.35}
+textarea::placeholder{color:#75717d}
+.send{width:38px;height:38px;border:0;border-radius:50%;background:#efecf4;color:#10121a;font-weight:800;cursor:pointer}
+
+/* sheets / overlays */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.46);z-index:40;display:none}
+.scrim.show{display:block}
+.sheet{
+  position:absolute;left:8px;right:8px;bottom:8px;z-index:41;background:#12141c;border:1px solid var(--line);
+  border-radius:26px;padding:10px 12px 16px;box-shadow:0 24px 80px rgba(0,0,0,.55);display:none
+}
+.sheet.show{display:block}
+.handle{width:34px;height:4px;background:#47444e;border-radius:999px;margin:2px auto 13px}
+.sheetTitle{font-size:13px;font-weight:670;margin:0 2px 10px}
+.quickGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.quick{
+  border:1px solid var(--line);background:#0d0f15;border-radius:17px;padding:13px;text-align:left;cursor:pointer;min-height:72px
+}
+.quick .ico{font-size:19px;margin-bottom:6px}.quick b{font-size:13px;display:block}.quick span{font-size:10px;color:var(--muted);display:block;margin-top:3px}
+.personQuick{
+  margin-top:10px;border:1px solid var(--line);background:linear-gradient(180deg,#161923,#10121a);border-radius:17px;padding:12px;cursor:pointer;
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left
+}
+.menuList{display:grid;gap:2px}
+.menuItem{
+  width:100%;border:0;background:transparent;padding:12px 8px;border-radius:13px;display:flex;align-items:center;gap:11px;text-align:left;cursor:pointer
+}
+.menuItem:hover{background:rgba(255,255,255,.04)}
+.menuItem .mi{width:26px;color:#bcb6c8;text-align:center}.menuItem .label{flex:1;font-size:13px}.menuItem .meta{font-size:10px;color:var(--muted)}
+.sep{height:1px;background:var(--line2);margin:7px 0}
+.personList{display:grid;gap:8px}
+.personRow{border:1px solid var(--line);background:#0d0f15;border-radius:16px;padding:10px;display:flex;align-items:center;gap:10px;cursor:pointer}
+.personRow .info{flex:1}.personRow b{font-size:13px}.personRow span{font-size:10px;color:var(--muted);display:block;margin-top:2px}
+
+/* Assets + detail */
+.assetHeader{padding:8px 4px 2px;display:flex;align-items:end;justify-content:space-between}.assetHeader h2{font-size:28px;margin:0;letter-spacing:-.03em}.assetHeader p{font-size:12px;color:var(--muted);margin:4px 0 0}
+.filterRow{display:flex;gap:8px;margin:14px 0 4px;overflow:auto;scrollbar-width:none}.pill{border:1px solid var(--line);background:#10121a;color:#bdb9c6;border-radius:999px;padding:8px 11px;font-size:12px;white-space:nowrap}.pill.active{background:#e8e4ef;color:#0d0f16;border-color:#e8e4ef;font-weight:650}
+.assetCard{margin:10px 0;background:linear-gradient(180deg,#131620,#0e1017);border:1px solid var(--line);border-radius:20px;padding:12px;display:grid;grid-template-columns:86px 1fr 18px;gap:12px;align-items:center;cursor:pointer}
+.assetPreview{height:86px;border-radius:16px;background:radial-gradient(circle at 50% 50%,transparent 24%,rgba(196,173,255,.12) 25% 26%,transparent 27% 42%,rgba(122,201,236,.10) 43% 44%,transparent 45%),#090b11;border:1px solid var(--line2);display:grid;place-items:center}
+.assetPreview .ring{width:66px;height:66px;border:1px solid #77718a;border-radius:50%;position:relative}.ring:before,.ring:after{content:"";position:absolute;left:50%;top:3px;width:1px;height:60px;background:rgba(255,255,255,.18);transform:rotate(38deg)}.ring:after{transform:rotate(-53deg)}
+.assetText .kind{font-size:16px;font-weight:680}.assetText .subject{font-size:13px;color:#d0ccd8;margin-top:3px}.meta{font-size:11px;color:var(--muted);margin-top:7px;line-height:1.45}.chev{font-size:23px;color:#625f69}
+.heroMeta{padding:4px 2px 10px}.heroMeta h1{font-size:27px;margin:0 0 3px;letter-spacing:-.035em}.heroMeta .sub{font-size:14px;color:#d2ced7}.tagRow{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.tag{font-size:11px;padding:6px 9px;border-radius:999px;background:#171a24;border:1px solid var(--line);color:#bdb8c8}
+.wheelCard{border:1px solid var(--line);border-radius:24px;background:radial-gradient(circle at 50% 28%,rgba(152,116,255,.08),transparent 38%),#0d0f15;min-height:360px;display:grid;place-items:center;padding:14px}.astroWheel{width:min(100%,330px);aspect-ratio:1/1}
+.card{margin-top:12px;border:1px solid var(--line);border-radius:20px;background:#10121a;padding:14px}.card h3{font-size:15px;margin:0 0 11px}.peopleRow{display:flex;align-items:center;gap:11px}.avatarLg{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#332e45,#20283c);border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;font-weight:700}.personMain{font-size:14px;font-weight:650}.personSub{font-size:11px;color:var(--muted);margin-top:3px}
+.infoGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}.infoCell{background:#0b0d13;border-radius:13px;padding:10px;border:1px solid var(--line2)}.infoCell .l{font-size:10px;color:#76737d;text-transform:uppercase;letter-spacing:.08em}.infoCell .v{font-size:12px;margin-top:4px;color:#d8d4dc}
+.aspectRow{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-top:1px solid var(--line2);align-items:center}.aspectRow:first-of-type{border-top:0}.aspectMain{font-size:13px}.aspectSub{font-size:10px;color:var(--muted);margin-top:3px}.orb{font-size:12px;color:#c8c1dc}
+
+@media(max-width:480px){.stage{padding:0}.phone{border-radius:0;border:0;width:100%;min-height:100vh}.screen{min-height:calc(100vh - 34px)}}
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="phone" id="app">
+  <div class="status"><span>9:41</span><div class="right"><span>5G</span><span>▰▰▰</span><span class="dot"></span></div></div>
+
+  <!-- MAIN CHAT -->
+  <section class="screen active" id="screen-chat">
+    <div class="topbar">
+      <div style="width:38px"></div>
+      <div class="titleWrap">
+        <div class="topTitle" id="conversationTitle">Stelyra Agent</div>
+        <div class="topSub" id="conversationSub">Private conversation · stored on this device</div>
+      </div>
+      <button class="creditPill" id="creditsBtn"><span class="star">✦</span><span id="creditCount">10</span></button>
+      <button class="iconBtn" id="moreBtn" aria-label="More">•••</button>
+    </div>
+
+    <div id="emptyState" class="empty" style="justify-content:flex-start;padding-top:42px">
+      <div class="orbit" style="width:96px;height:96px;margin-bottom:18px"><span class="planet p1"></span><span class="planet p2"></span><span class="planet p3"></span></div>
+      <h1>Stelyra Agent</h1>
+      <p style="margin-bottom:20px">Ask freely, start from a theme, or choose a chart. Add people from Profiles whenever your question involves someone else.</p>
+
+      <div style="width:100%;text-align:left;margin-top:4px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin:0 2px 9px">
+          <div style="font-size:12px;font-weight:680;color:#d7d2de">Themes</div>
+          <button class="textBtn" id="viewThemesHome">See all</button>
+        </div>
+        <div class="filterRow" style="margin:0 0 17px">
+          <button class="pill homeTheme" data-theme="Love & Relationships">Love</button>
+          <button class="pill homeTheme" data-theme="Career & Purpose">Career</button>
+          <button class="pill homeTheme" data-theme="Money & Growth">Money</button>
+          <button class="pill homeTheme" data-theme="Family & Home">Family</button>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin:0 2px 9px">
+          <div style="font-size:12px;font-weight:680;color:#d7d2de">Charts</div>
+          <button class="textBtn" id="viewChartsHome">See all</button>
+        </div>
+        <div class="filterRow" style="margin:0 0 19px">
+          <button class="pill homeChart" data-chart="Natal">Natal</button>
+          <button class="pill homeChart" data-chart="Transit">Transit</button>
+          <button class="pill homeChart" data-chart="Secondary Progression">Secondary</button>
+          <button class="pill homeChart" data-chart="Synastry">Synastry</button>
+        </div>
+
+        <div style="font-size:12px;font-weight:680;color:#d7d2de;margin:0 2px 9px">Try asking</div>
+        <div class="suggestions" id="dynamicSuggestions"></div>
+      </div>
+    </div>
+
+    <div class="content hidden" id="chatContent">
+      <div class="message"><div class="userBubble">我未来一年什么时候适合换工作？我主要想看机会窗口，也希望考虑纽约的可能性。</div></div>
+      <div class="contextCard">
+        <div class="avatar">B</div>
+        <div class="contextText"><b>Bill</b><span>Included in this request · birth data complete</span></div>
+        <button class="textBtn">Details</button>
+      </div>
+      <div class="message agent">
+        <p>我把这个问题聚焦为「未来一年的换工作时机 + 纽约作为潜在地点」。我会先看长期结构和时间触发，再用地点相关信息校正。</p>
+      </div>
+      <div class="analysisResult">
+        <div class="resultHead"><div><strong>4 charts calculated</strong><div style="font-size:11px;color:var(--muted);margin-top:3px">Used for this answer</div></div><div class="done">✓ Local</div></div>
+        <div class="chartStrip">
+          <div class="miniChart" data-open-chart="natal-bill"><div class="miniWheel"><div class="wheelTiny"></div></div><div class="k">Natal</div><div class="m">Bill</div></div>
+          <div class="miniChart" data-open-chart="transit-bill-ny"><div class="miniWheel"><div class="wheelTiny"></div></div><div class="k">Transit</div><div class="m">Bill · New York</div></div>
+          <div class="miniChart" data-open-chart="secondary-bill"><div class="miniWheel"><div class="wheelTiny"></div></div><div class="k">Secondary</div><div class="m">Bill · 2035</div></div>
+          <div class="miniChart" data-open-chart="solararc-bill"><div class="miniWheel"><div class="wheelTiny"></div></div><div class="k">Solar Arc</div><div class="m">Bill · 2035</div></div>
+        </div>
+        <div class="resultFoot"><span>Jan–Dec 2035 · 2-week resolution</span><button class="textBtn" data-go="assets">View assets</button></div>
+      </div>
+      <div class="message agent">
+        <p><strong>最值得关注的是 3 个时间窗口。</strong> 2–3 月更像重新评估方向；6 月中旬到 7 月初是外部机会最集中的阶段；10 月前后则更适合做最终落地。</p>
+        <p>纽约并不是全年都同样有利。当前计算里，6–7 月的地点与时间证据重合最好，我会把它作为第一优先窗口。</p>
+      </div>
+    </div>
+
+    <div class="composerWrap">
+      <div class="draftAttachments" id="draftAttachments"></div>
+      <div class="composer">
+        <button class="plusBtn" id="plusBtn" aria-label="Add">＋</button>
+        <textarea id="messageInput" rows="1" placeholder="Message Stelyra Agent"></textarea>
+        <button class="send" id="sendBtn">↑</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ASSETS -->
+  <section class="screen" id="screen-assets">
+    <div class="topbar">
+      <button class="iconBtn back" data-go="chat">‹</button>
+      <div class="titleWrap"><div class="topTitle">Assets</div><div class="topSub">This conversation</div></div>
+      <button class="creditPill"><span class="star">✦</span>10</button>
+      <button class="iconBtn" id="moreBtn2">•••</button>
+    </div>
+    <div class="content">
+      <div class="assetHeader"><div><h2>Charts</h2><p>One asset per chart context</p></div><div style="font-size:12px;color:var(--muted)">6 items</div></div>
+      <div class="filterRow"><button class="pill active">All</button><button class="pill">You</button><button class="pill">Bonds</button><button class="pill">Timing</button><button class="pill">Places</button></div>
+
+      <div class="assetCard" data-open-chart="natal-bill"><div class="assetPreview"><div class="ring"></div></div><div class="assetText"><div class="kind">Natal</div><div class="subject">Bill</div><div class="meta">1994.08.17 · Beijing</div></div><div class="chev">›</div></div>
+      <div class="assetCard" data-open-chart="transit-bill-ny"><div class="assetPreview"><div class="ring"></div></div><div class="assetText"><div class="kind">Transit</div><div class="subject">Bill</div><div class="meta">New York · 2035.01.01<br>2-week timeline</div></div><div class="chev">›</div></div>
+      <div class="assetCard" data-open-chart="secondary-bill"><div class="assetPreview"><div class="ring"></div></div><div class="assetText"><div class="kind">Secondary Progression</div><div class="subject">Bill</div><div class="meta">Target · 2035.06.18</div></div><div class="chev">›</div></div>
+      <div class="assetCard" data-open-chart="solararc-bill"><div class="assetPreview"><div class="ring"></div></div><div class="assetText"><div class="kind">Solar Arc</div><div class="subject">Bill</div><div class="meta">Target · 2035.06.18</div></div><div class="chev">›</div></div>
+      <div class="assetCard" data-open-chart="synastry-you-bill"><div class="assetPreview"><div class="ring"></div></div><div class="assetText"><div class="kind">Synastry</div><div class="subject">You + Bill</div><div class="meta">Two-person relationship chart</div></div><div class="chev">›</div></div>
+      <div class="assetCard" data-open-chart="transit-amy-tokyo"><div class="assetPreview"><div class="ring"></div></div><div class="assetText"><div class="kind">Transit</div><div class="subject">Amy</div><div class="meta">Tokyo · 2035.01.01</div></div><div class="chev">›</div></div>
+    </div>
+  </section>
+
+  <!-- CHART DETAIL -->
+  <section class="screen" id="screen-chart">
+    <div class="topbar">
+      <button class="iconBtn back" data-go="assets">‹</button>
+      <div class="titleWrap"><div class="topTitle" id="detailEyebrow">Transit · Bill</div><div class="topSub" id="detailTitle">New York · 2035.01.01</div></div>
+      <button class="iconBtn">•••</button>
+    </div>
+    <div class="content">
+      <div class="heroMeta"><h1 id="heroKind">Transit</h1><div class="sub" id="heroSubject">Bill · New York · 2035.01.01</div><div class="tagRow"><span class="tag" id="tag1">Timing</span><span class="tag" id="tag2">2-week resolution</span><span class="tag">Local calculation</span></div></div>
+      <div class="wheelCard">
+        <svg class="astroWheel" viewBox="0 0 320 320" aria-label="Astrology wheel prototype">
+          <defs><radialGradient id="bgG" cx="50%" cy="45%"><stop offset="0%" stop-color="#141826"/><stop offset="100%" stop-color="#090b10"/></radialGradient></defs>
+          <circle cx="160" cy="160" r="148" fill="url(#bgG)" stroke="#736c84"/><circle cx="160" cy="160" r="122" fill="none" stroke="#4a4754"/><circle cx="160" cy="160" r="84" fill="none" stroke="#403c49"/><circle cx="160" cy="160" r="42" fill="none" stroke="#383540"/>
+          <g stroke="#33313a"><line x1="160" y1="12" x2="160" y2="308"/><line x1="12" y1="160" x2="308" y2="160"/><line x1="55" y1="55" x2="265" y2="265"/><line x1="265" y1="55" x2="55" y2="265"/><line x1="86" y1="32" x2="234" y2="288"/><line x1="288" y1="86" x2="32" y2="234"/></g>
+          <g fill="#d9d2e7" font-size="13" text-anchor="middle"><text x="160" y="30">♈</text><text x="224" y="47">♉</text><text x="275" y="95">♊</text><text x="293" y="165">♋</text><text x="270" y="232">♌</text><text x="218" y="280">♍</text><text x="160" y="300">♎</text><text x="99" y="280">♏</text><text x="48" y="232">♐</text><text x="28" y="165">♑</text><text x="48" y="95">♒</text><text x="99" y="47">♓</text></g>
+          <g stroke-linecap="round"><line x1="118" y1="111" x2="211" y2="202" stroke="#8fb4d8" opacity=".7"/><line x1="96" y1="186" x2="227" y2="126" stroke="#b393d2" opacity=".7"/><line x1="121" y1="229" x2="185" y2="91" stroke="#967fbb" opacity=".55"/></g>
+          <g fill="#efeaf5" font-size="15" text-anchor="middle"><text x="118" y="108">☉</text><text x="213" y="207">♄</text><text x="92" y="191">♃</text><text x="232" y="126">♀</text><text x="119" y="235">☽</text><text x="186" y="89">☿</text></g>
+        </svg>
+      </div>
+      <div class="card"><h3>Person</h3><div class="peopleRow"><div class="avatarLg" id="personAvatar">B</div><div><div class="personMain" id="personName">Bill</div><div class="personSub" id="personInfo">Aug 17, 1994 · 14:32 · Beijing</div></div></div></div>
+      <div class="card"><h3>Chart settings</h3><div class="infoGrid"><div class="infoCell"><div class="l">Location</div><div class="v" id="locationVal">New York</div></div><div class="infoCell"><div class="l">Date</div><div class="v" id="dateVal">Jan 1, 2035</div></div><div class="infoCell"><div class="l">Time scope</div><div class="v" id="scopeVal">1 year</div></div><div class="infoCell"><div class="l">Resolution</div><div class="v" id="resolutionVal">2 weeks</div></div></div></div>
+      <div class="card"><h3>Aspects</h3><div class="aspectRow"><div><div class="aspectMain">Saturn □ Midheaven</div><div class="aspectSub">Applying · Exact Jan 18</div></div><div class="orb">0°42′</div></div><div class="aspectRow"><div><div class="aspectMain">Jupiter △ Venus</div><div class="aspectSub">Active Jan 08–22</div></div><div class="orb">1°18′</div></div><div class="aspectRow"><div><div class="aspectMain">Mars ☌ Mercury</div><div class="aspectSub">Separating</div></div><div class="orb">2°06′</div></div></div>
+    </div>
+  </section>
+
+  <!-- generic profile placeholder -->
+  <section class="screen" id="screen-profile">
+    <div class="topbar"><button class="iconBtn back" data-go="chat">‹</button><div class="titleWrap"><div class="topTitle">Profile</div><div class="topSub">Persistent personal context</div></div><div style="width:38px"></div></div>
+    <div class="content">
+      <div class="card"><h3>Your profile</h3><div class="peopleRow"><div class="avatarLg">Y</div><div><div class="personMain">You</div><div class="personSub">Birth data complete · Current location optional</div></div></div></div>
+      <div class="card"><h3>What Stelyra Agent can remember</h3><div class="aspectRow"><div><div class="aspectMain">Life context</div><div class="aspectSub">Work, relationship status, priorities</div></div><div class="orb">›</div></div><div class="aspectRow"><div><div class="aspectMain">Default places</div><div class="aspectSub">Home, work, saved cities</div></div><div class="orb">›</div></div></div>
+    </div>
+  </section>
+
+  <div class="scrim" id="scrim"></div>
+
+  <!-- + MENU -->
+  <div class="sheet" id="plusSheet">
+    <div class="handle"></div>
+    <div class="sheetTitle">Add to this conversation</div>
+    <div class="quickGrid">
+      <button class="quick" data-add="chart"><div class="ico">◎</div><b>Charts</b><span>Choose a specific chart</span></button>
+      <button class="quick" data-add="theme"><div class="ico">✦</div><b>Themes</b><span>Start from a life theme</span></button>
+      <button class="quick" data-go-sheet="assets"><div class="ico">◫</div><b>Assets</b><span>Use charts from this chat</span></button>
+      <button class="quick" id="profilesQuick"><div class="ico">◉</div><b>Profiles</b><span>You and saved people</span></button>
+    </div>
+  </div>
+
+  <!-- PROFILES PICKER -->
+  <div class="sheet" id="profilesSheet">
+    <div class="handle"></div>
+    <div class="sheetTitle">Profiles</div>
+    <div class="personList">
+      <button class="personRow" data-person="Bill"><div class="avatar">B</div><div class="info"><b>Bill</b><span>Birth data complete</span></div><div class="chev">›</div></button>
+      <button class="personRow" data-person="Amy"><div class="avatar">A</div><div class="info"><b>Amy</b><span>Birth time missing</span></div><div class="chev">›</div></button>
+      <button class="personRow" data-person="You"><div class="avatar">Y</div><div class="info"><b>You</b><span>Primary profile</span></div><div class="chev">›</div></button>
+    </div>
+  </div>
+
+  <!-- SIMPLE CHART / THEME PICKER -->
+  <div class="sheet" id="selectionSheet">
+    <div class="handle"></div>
+    <div class="sheetTitle" id="selectionTitle">Choose a chart</div>
+    <div class="menuList" id="selectionList"></div>
+  </div>
+
+  <!-- MORE MENU -->
+  <div class="sheet" id="moreSheet">
+    <div class="handle"></div>
+    <div class="menuList">
+      <button class="menuItem" data-go-sheet="profile"><div class="mi">◉</div><div class="label">Profile</div><div class="meta">Your persistent context</div></button>
+      <button class="menuItem" id="moreProfiles"><div class="mi">☷</div><div class="label">Profiles</div><div class="meta">People & birth data</div></button>
+      <button class="menuItem"><div class="mi">◎</div><div class="label">Account</div></button>
+      <button class="menuItem"><div class="mi">✦</div><div class="label">Credits</div><div class="meta">10 remaining</div></button>
+      <div class="sep"></div>
+      <button class="menuItem"><div class="mi">⚙</div><div class="label">Settings</div></button>
+      <button class="menuItem"><div class="mi">⌾</div><div class="label">Privacy</div></button>
+      <button class="menuItem"><div class="mi">§</div><div class="label">Legal</div></button>
+      <button class="menuItem"><div class="mi">?</div><div class="label">Support</div></button>
+    </div>
+  </div>
+
+  <!-- CREDITS -->
+  <div class="sheet" id="creditsSheet">
+    <div class="handle"></div>
+    <div class="sheetTitle">Credits</div>
+    <div class="card" style="margin-top:0">
+      <div style="display:flex;justify-content:space-between;align-items:end"><div><div style="font-size:11px;color:var(--muted)">Available</div><div style="font-size:34px;font-weight:720;margin-top:3px">10</div></div><div style="font-size:11px;color:var(--muted)">1 standard analysis ≈ 1 credit</div></div>
+    </div>
+    <button class="menuItem"><div class="mi">＋</div><div class="label">Buy credits</div><div class="meta">One-time purchase</div></button>
+    <button class="menuItem"><div class="mi">↻</div><div class="label">Subscription</div><div class="meta">Manage plan</div></button>
+  </div>
+</div>
+</div>
+
+<script>
+(() => {
+  const screens = {};
+  document.querySelectorAll('.screen').forEach(s => screens[s.id.replace('screen-','')] = s);
+  const empty = document.getElementById('emptyState');
+  const chatContent = document.getElementById('chatContent');
+  const title = document.getElementById('conversationTitle');
+  const sub = document.getElementById('conversationSub');
+  const input = document.getElementById('messageInput');
+  const attachments = document.getElementById('draftAttachments');
+  const scrim = document.getElementById('scrim');
+  const sheets = [...document.querySelectorAll('.sheet')];
+
+  let started = false;
+  let draftItems = [];
+
+  // Prototype-only profile state. Toggle this to false to preview a brand-new user.
+  let profileState = {
+    selfComplete: true,
+    savedPeople: [
+      {name:'Bill', relation:'friend'},
+      {name:'Amy', relation:'friend'}
+    ]
+  };
+
+  function renderSuggestions(){
+    const box = document.getElementById('dynamicSuggestions');
+    if(!box) return;
+    box.innerHTML = '';
+
+    const items = [];
+    if(!profileState.selfComplete){
+      items.push(
+        ['What should I focus on in the next three months?','Personal question · Stelyra Agent will ask for the profile details it needs'],
+        ['What patterns keep showing up in my relationships?','Personal question · you can complete your profile during setup'],
+        ['When might be a better time for a career change?','Timing question · profile details can be added before analysis']
+      );
+    } else {
+      items.push(
+        ['What should I focus on in the next three months?','Personal · based on your saved profile'],
+        ['When might be a better time for a career change?','Timing · may ask for timeline detail'],
+        ['What part of my natal chart matters most right now?','Uses your saved profile']
+      );
+      if(profileState.savedPeople.length){
+        const p = profileState.savedPeople[0].name;
+        items.push([`What should I understand about my relationship with ${p}?`,`Relationship · ${p} is available in Profiles`]);
+      }
+    }
+
+    items.slice(0,4).forEach(([prompt,subtext])=>{
+      const btn = document.createElement('button');
+      btn.className = 'suggestion';
+      btn.innerHTML = `${prompt}<small>${subtext}</small>`;
+      btn.addEventListener('click',()=>{
+        // Critical interaction: suggestion becomes an editable draft only.
+        input.value = prompt;
+        input.focus();
+        input.setSelectionRange(input.value.length,input.value.length);
+      });
+      box.appendChild(btn);
+    });
+  }
+
+  function showScreen(name){
+    Object.values(screens).forEach(s => s.classList.remove('active'));
+    screens[name].classList.add('active');
+    closeSheets();
+  }
+  function openSheet(id){
+    sheets.forEach(s => s.classList.remove('show'));
+    document.getElementById(id).classList.add('show');
+    scrim.classList.add('show');
+  }
+  function closeSheets(){
+    sheets.forEach(s => s.classList.remove('show'));
+    scrim.classList.remove('show');
+  }
+  scrim.addEventListener('click', closeSheets);
+
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click',()=>showScreen(b.dataset.go)));
+  document.querySelectorAll('[data-go-sheet]').forEach(b => b.addEventListener('click',()=>{
+    const dest=b.dataset.goSheet; closeSheets(); showScreen(dest);
+  }));
+
+  document.getElementById('plusBtn').addEventListener('click',()=>openSheet('plusSheet'));
+  document.getElementById('moreBtn').addEventListener('click',()=>openSheet('moreSheet'));
+  document.getElementById('moreBtn2').addEventListener('click',()=>openSheet('moreSheet'));
+  document.getElementById('moreProfiles').addEventListener('click',()=>openSheet('profilesSheet'));
+  document.getElementById('creditsBtn').addEventListener('click',()=>openSheet('creditsSheet'));
+
+  const chartChoices = [
+    ['Natal','Analyze a natal chart'],
+    ['Transit','Current or future timing'],
+    ['Secondary Progression','Longer-term development'],
+    ['Solar Arc','Major developmental triggers'],
+    ['Synastry','Relationship between two people']
+  ];
+  const themeChoices = [
+    ['Love & Relationships','Connection, compatibility and timing'],
+    ['Career & Purpose','Direction, work and opportunity'],
+    ['Money & Growth','Resources and development'],
+    ['Family & Home','Home, family and belonging']
+  ];
+  function openSelection(kind){
+    const list = document.getElementById('selectionList');
+    list.innerHTML='';
+    const data = kind==='chart'?chartChoices:themeChoices;
+    document.getElementById('selectionTitle').textContent = kind==='chart'?'Choose a chart':'Choose a theme';
+    data.forEach(([name,desc])=>{
+      const btn=document.createElement('button');
+      btn.className='menuItem';
+      btn.innerHTML=`<div class="mi">${kind==='chart'?'◎':'✦'}</div><div class="label">${name}<div class="meta" style="margin-top:2px">${desc}</div></div><div class="chev">›</div>`;
+      btn.addEventListener('click',()=>{addDraft(kind,name);closeSheets();});
+      list.appendChild(btn);
+    });
+    openSheet('selectionSheet');
+  }
+  document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>openSelection(b.dataset.add)));
+
+  document.querySelectorAll('[data-person]').forEach(b=>b.addEventListener('click',()=>{
+    addDraft('person',b.dataset.person); closeSheets(); input.focus();
+  }));
+
+  function addDraft(type,label){
+    if(draftItems.some(x=>x.type===type&&x.label===label)) return;
+    draftItems.push({type,label});
+    renderDrafts();
+  }
+  function renderDrafts(){
+    attachments.innerHTML='';
+    draftItems.forEach((item,i)=>{
+      const chip=document.createElement('div');
+      chip.className='draftChip';
+      const prefix=item.type==='person'?'Person':item.type==='chart'?'Chart':'Theme';
+      chip.innerHTML=`<span>${prefix} · ${item.label}</span><button aria-label="Remove">×</button>`;
+      chip.querySelector('button').addEventListener('click',()=>{draftItems.splice(i,1);renderDrafts();});
+      attachments.appendChild(chip);
+    });
+  }
+
+
+
+  document.getElementById('profilesQuick').addEventListener('click',()=>openSheet('profilesSheet'));
+  document.getElementById('viewThemesHome').addEventListener('click',()=>openSelection('theme'));
+  document.getElementById('viewChartsHome').addEventListener('click',()=>openSelection('chart'));
+  document.querySelectorAll('.homeTheme').forEach(b=>b.addEventListener('click',()=>{
+    addDraft('theme',b.dataset.theme);
+    input.focus();
+  }));
+  document.querySelectorAll('.homeChart').forEach(b=>b.addEventListener('click',()=>{
+    addDraft('chart',b.dataset.chart);
+    input.focus();
+  }));
+  renderSuggestions();
+
+  document.getElementById('sendBtn').addEventListener('click',sendMessage);
+  input.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}
+  });
+
+  function sendMessage(){
+    const text=input.value.trim();
+
+    // Attachments/Profiles are context, not messages by themselves.
+    if(!text){
+      if(draftItems.length){
+        input.placeholder = 'Add a question or instruction before sending';
+        input.focus();
+      }
+      return;
+    }
+
+    started=true;
+    empty.classList.add('hidden');
+    chatContent.classList.remove('hidden');
+
+    if(text.includes('换工作') || text.toLowerCase().includes('job')){
+      title.textContent='Career move timing';
+    } else if(text.toLowerCase().includes('relationship')){
+      title.textContent='Relationship insight';
+    } else {
+      title.textContent='New astrology conversation';
+    }
+
+    sub.textContent='Stelyra Agent · local charts + AI analysis';
+    input.value='';
+    input.placeholder='Message Stelyra Agent';
+    draftItems=[];
+    renderDrafts();
+  }
+
+  const chartData = {
+    'natal-bill':{kind:'Natal',subject:'Bill · Beijing',eyebrow:'Natal · Bill',title:'Bill · Beijing',tag1:'Foundation',tag2:'Natal',person:'Bill',avatar:'B',personInfo:'Aug 17, 1994 · 14:32 · Beijing',location:'Beijing',date:'Aug 17, 1994',scope:'Birth moment',resolution:'Exact'},
+    'transit-bill-ny':{kind:'Transit',subject:'Bill · New York · 2035.01.01',eyebrow:'Transit · Bill',title:'New York · 2035.01.01',tag1:'Timing',tag2:'2-week resolution',person:'Bill',avatar:'B',personInfo:'Aug 17, 1994 · 14:32 · Beijing',location:'New York',date:'Jan 1, 2035',scope:'1 year',resolution:'2 weeks'},
+    'secondary-bill':{kind:'Secondary Progression',subject:'Bill · 2035.06.18',eyebrow:'Secondary · Bill',title:'Target · 2035.06.18',tag1:'Development',tag2:'Progression',person:'Bill',avatar:'B',personInfo:'Aug 17, 1994 · 14:32 · Beijing',location:'Birth data',date:'Jun 18, 2035',scope:'Target date',resolution:'Exact'},
+    'solararc-bill':{kind:'Solar Arc',subject:'Bill · 2035.06.18',eyebrow:'Solar Arc · Bill',title:'Target · 2035.06.18',tag1:'Development',tag2:'Long-term',person:'Bill',avatar:'B',personInfo:'Aug 17, 1994 · 14:32 · Beijing',location:'Birth data',date:'Jun 18, 2035',scope:'Target date',resolution:'Exact'},
+    'synastry-you-bill':{kind:'Synastry',subject:'You + Bill',eyebrow:'Synastry · You + Bill',title:'Relationship chart',tag1:'Bonds',tag2:'Two people',person:'You + Bill',avatar:'Y+B',personInfo:'Two-person relationship calculation',location:'Birth locations',date:'Reference natal data',scope:'Relationship foundation',resolution:'Exact'},
+    'transit-amy-tokyo':{kind:'Transit',subject:'Amy · Tokyo · 2035.01.01',eyebrow:'Transit · Amy',title:'Tokyo · 2035.01.01',tag1:'Timing',tag2:'Exact date',person:'Amy',avatar:'A',personInfo:'Saved person · birth data complete',location:'Tokyo',date:'Jan 1, 2035',scope:'Target date',resolution:'Exact'}
+  };
+  function openChart(id){
+    const d=chartData[id]||chartData['transit-bill-ny'];
+    document.getElementById('detailEyebrow').textContent=d.eyebrow;
+    document.getElementById('detailTitle').textContent=d.title;
+    document.getElementById('heroKind').textContent=d.kind;
+    document.getElementById('heroSubject').textContent=d.subject;
+    document.getElementById('tag1').textContent=d.tag1;
+    document.getElementById('tag2').textContent=d.tag2;
+    document.getElementById('personName').textContent=d.person;
+    document.getElementById('personAvatar').textContent=d.avatar;
+    document.getElementById('personInfo').textContent=d.personInfo;
+    document.getElementById('locationVal').textContent=d.location;
+    document.getElementById('dateVal').textContent=d.date;
+    document.getElementById('scopeVal').textContent=d.scope;
+    document.getElementById('resolutionVal').textContent=d.resolution;
+    showScreen('chart');
+  }
+  document.querySelectorAll('[data-open-chart]').forEach(el=>el.addEventListener('click',()=>openChart(el.dataset.openChart)));
+
+  document.querySelectorAll('.pill').forEach(p=>p.addEventListener('click',()=>{
+    document.querySelectorAll('.pill').forEach(x=>x.classList.remove('active'));p.classList.add('active');
+  }));
+})();
+</script>
+</body>
+</html>

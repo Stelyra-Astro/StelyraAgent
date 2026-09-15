@@ -24,6 +24,7 @@ struct AgentAssetsView: View {
                             } label: {
                                 assetRow(asset)
                             }
+                            .accessibilityIdentifier("agent.asset.\(asset.chartKind)")
                         }
                     }
                 } else {

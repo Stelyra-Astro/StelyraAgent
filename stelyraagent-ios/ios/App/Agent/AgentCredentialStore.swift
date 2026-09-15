@@ -7,7 +7,7 @@ final class AgentCredentialStore: @unchecked Sendable {
         case keychain(OSStatus)
     }
 
-    private let service = "com.xiaoguiwk.interstellar.runtime-auth"
+    private let service = "com.xiaoguiwk.stelyraagent.runtime-auth"
     private let account = "active-session"
 
     func load() -> AgentAuthSession? {

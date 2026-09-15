@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { ModelProvider, ModelProviderRequest, ProviderDecision } from '../src/providers/model-provider.ts';
 import { PolicyEnforcedProvider } from '../src/policy/policy-enforced-provider.ts';
+import { formatStructuredFinalAnswer } from '../src/policy/final-answer-format.ts';
 
 class QueueProvider implements ModelProvider {
   readonly name = 'fake';
@@ -63,6 +64,37 @@ test('second invalid final becomes bounded fallback without a third model call',
   assert.equal(base.requests.length, 2);
   if (result.kind === 'final') {
     assert.equal(result.budgetLimited, true);
-    assert.match(result.text, /could not safely validate/i);
+    assert.match(result.text, /verifiable result|no credit/i);
   }
+});
+
+test('policy fallback follows the requested output language', async () => {
+  const base = new QueueProvider([
+    { kind: 'final', text: 'bad', structured: output('Bad ref', ['ev_fake']) },
+    { kind: 'final', text: 'still bad', structured: output('Still invalid', ['ev_fake']) },
+  ]);
+  const provider = new PolicyEnforcedProvider(base, { maxCharacters: 4000 });
+  const result = await provider.generate({ ...request, language: 'zh-Hans' });
+
+  assert.equal(result.kind, 'final');
+  if (result.kind === 'final') assert.match(result.text, /未扣除积分/);
+});
+
+test('validated structured final answers are rendered as readable Markdown sections', () => {
+  const markdown = formatStructuredFinalAnswer({
+    answer: '当前重点落在节奏调整与选择上。',
+    keyFactors: [{
+      title: '行动压力',
+      summary: '证据显示需要重新分配精力。',
+      supportingEvidenceRefs: ['ev_1'],
+    }],
+    timingWindows: [],
+    chartRefs: [],
+    limitations: ['这反映趋势，不是确定事件。'],
+    followUps: ['如果需要，可以继续细看具体时间窗口。'],
+  }, 'zh-Hans');
+
+  assert.match(markdown, /##/);
+  assert.match(markdown, /行动压力/);
+  assert.match(markdown, /\*\*/);
 });

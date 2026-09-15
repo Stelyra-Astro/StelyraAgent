@@ -27,6 +27,8 @@ final class AgentAnalysisAssetStore: ObservableObject {
         runtimeRunID: String,
         conversationID: UUID,
         userQuestion: String,
+        creditsSpent: Int = 1,
+        creditsCommitted: Bool = true,
         analysisPlanJSON: Data?,
         chartAssetRefs: [UUID],
         keyEvidenceRefs: [String],
@@ -40,6 +42,8 @@ final class AgentAnalysisAssetStore: ObservableObject {
             runtimeRunID: runtimeRunID,
             conversationID: conversationID,
             userQuestion: userQuestion,
+            creditsSpent: creditsSpent,
+            creditsCommitted: creditsCommitted,
             analysisPlanJSON: analysisPlanJSON,
             chartAssetRefs: Array(Set(chartAssetRefs)),
             keyEvidenceRefs: Array(Set(keyEvidenceRefs)),
@@ -49,6 +53,29 @@ final class AgentAnalysisAssetStore: ObservableObject {
         analyses.append(asset)
         persist(asset)
         return asset
+    }
+
+    @discardableResult
+    func markCreditsCommitted(runtimeRunID: String) -> AgentAnalysisAsset? {
+        guard let index = analyses.firstIndex(where: { $0.runtimeRunID == runtimeRunID }) else { return nil }
+        let existing = analyses[index]
+        guard !existing.creditsCommitted else { return existing }
+        let committed = AgentAnalysisAsset(
+            analysisID: existing.analysisID,
+            runtimeRunID: existing.runtimeRunID,
+            conversationID: existing.conversationID,
+            userQuestion: existing.userQuestion,
+            creditsSpent: existing.creditsSpent,
+            creditsCommitted: true,
+            analysisPlanJSON: existing.analysisPlanJSON,
+            chartAssetRefs: existing.chartAssetRefs,
+            keyEvidenceRefs: existing.keyEvidenceRefs,
+            finalAnswer: existing.finalAnswer,
+            createdAt: existing.createdAt
+        )
+        analyses[index] = committed
+        persist(committed)
+        return committed
     }
 
     func removeAll() {

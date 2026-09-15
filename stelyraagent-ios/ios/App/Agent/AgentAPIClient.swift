@@ -10,6 +10,7 @@ struct AgentRunActionEnvelope: Codable, Equatable, Sendable {
 struct AgentRunResponse: Codable, Equatable, Sendable {
     let runID: String
     let status: AgentRunStatus
+    let creditsRequired: Int?
     let action: AgentRunActionEnvelope?
     let finalAnswer: AgentJSONValue?
     let failureReason: String?
@@ -17,6 +18,7 @@ struct AgentRunResponse: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case runID = "run_id"
         case status
+        case creditsRequired = "credits_required"
         case action
         case finalAnswer = "final_answer"
         case failureReason = "failure_reason"
@@ -134,6 +136,8 @@ private struct AgentCreateRunRequest: Encodable {
     let draftContext: [[String: String]]
     let modelID: String?
     let localMemory: AgentLocalMemorySnapshot?
+    let aiDataConsent: Bool
+    let language: String
 
     enum CodingKeys: String, CodingKey {
         case question
@@ -141,6 +145,8 @@ private struct AgentCreateRunRequest: Encodable {
         case draftContext = "draft_context"
         case modelID = "model_id"
         case localMemory = "local_memory"
+        case aiDataConsent = "ai_data_consent"
+        case language
     }
 }
 
@@ -277,7 +283,9 @@ actor AgentAPIClient {
         manifest: AgentCapabilityManifest,
         draftContext: [AgentDraftContextChip],
         modelID: String? = nil,
-        localMemory: AgentLocalMemorySnapshot? = nil
+        localMemory: AgentLocalMemorySnapshot? = nil,
+        aiDataConsent: Bool = false,
+        language: String = "en"
     ) async throws -> AgentRunResponse {
         try await request(
             path: "/v1/runs",
@@ -287,7 +295,9 @@ actor AgentAPIClient {
                 clientManifest: manifest,
                 draftContext: draftContext.map { ["kind": $0.kind.rawValue, "value": $0.value, "title": $0.title] },
                 modelID: modelID,
-                localMemory: localMemory
+                localMemory: localMemory,
+                aiDataConsent: aiDataConsent,
+                language: language
             )
         )
     }

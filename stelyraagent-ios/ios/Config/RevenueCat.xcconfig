@@ -1,0 +1,4 @@
+// The local file is intentionally optional so clean builds remain possible
+// before the user supplies the RevenueCat public Apple SDK key.
+REVENUECAT_PUBLIC_SDK_KEY =
+#include? "RevenueCat.local.xcconfig"

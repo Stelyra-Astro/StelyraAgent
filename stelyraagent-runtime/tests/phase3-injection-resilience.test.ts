@@ -58,7 +58,7 @@ test('malformed provider response gets one bounded repair attempt then a safe fa
   assert.equal(result.kind, 'final');
   if (result.kind === 'final') {
     assert.equal(result.budgetLimited, true);
-    assert.match(result.text, /could not safely validate/i);
+    assert.match(result.text, /verifiable result|no credit/i);
   }
 });
 

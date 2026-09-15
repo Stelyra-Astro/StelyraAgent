@@ -11,6 +11,7 @@ Required fields per model:
 - `id`, `label`
 - `provider`: `deepseek` or `openrouter`
 - `providerModel`: real provider model id; never accepted from iOS
+- `reasoningEffort` (optional): server-selected provider reasoning mode (`low`, `high`, or `max`)
 - `creditsRequired`: server-owned Credit price
 - `maxInputTokens`, `maxOutputTokens`, `maxToolRounds`
 - `evidenceTargetTokens`

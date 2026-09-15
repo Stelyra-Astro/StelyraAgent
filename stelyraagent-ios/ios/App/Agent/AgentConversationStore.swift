@@ -5,6 +5,12 @@ import Foundation
 final class AgentConversationStore: ObservableObject {
     @Published private(set) var conversations: [AgentConversation] = []
 
+#if DEBUG
+    static let uiTestSeedArgument = "-stelyra-ui-test-seeded-conversation"
+    static let uiTestSeedEnvironment = "STELYRA_UI_TEST_SEEDED_CONVERSATION"
+    private static let uiTestSeedTitle = "UI Test seeded conversation"
+#endif
+
     private let directory: URL
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
@@ -78,12 +84,18 @@ final class AgentConversationStore: ObservableObject {
         runID: String,
         question: String,
         chartAssetIDs: [UUID],
+        locations: [String: ChartLocationSelection] = [:],
         for conversationID: UUID
     ) {
         guard var conversation = conversation(id: conversationID) else { return }
         conversation.runtimeMetadata["active_run_id"] = runID
         conversation.runtimeMetadata["active_run_question"] = question
         conversation.runtimeMetadata["active_run_chart_asset_ids"] = chartAssetIDs.map(\.uuidString).joined(separator: ",")
+        if let data = try? encoder.encode(locations), let value = String(data: data, encoding: .utf8) {
+            conversation.runtimeMetadata["active_run_locations"] = value
+        } else {
+            conversation.runtimeMetadata.removeValue(forKey: "active_run_locations")
+        }
         upsert(conversation)
     }
 
@@ -93,7 +105,17 @@ final class AgentConversationStore: ObservableObject {
               let question = conversation.runtimeMetadata["active_run_question"], !question.isEmpty else { return nil }
         let chartAssetIDs = conversation.runtimeMetadata["active_run_chart_asset_ids"]
             .map { raw in raw.split(separator: ",").compactMap { UUID(uuidString: String($0)) } } ?? []
-        return AgentPersistedRuntimeCheckpoint(runID: runID, question: question, chartAssetIDs: chartAssetIDs)
+        let locations: [String: ChartLocationSelection] = conversation.runtimeMetadata["active_run_locations"]
+            .flatMap { raw in
+                guard let data = raw.data(using: .utf8) else { return nil }
+                return try? decoder.decode([String: ChartLocationSelection].self, from: data)
+            } ?? [:]
+        return AgentPersistedRuntimeCheckpoint(
+            runID: runID,
+            question: question,
+            chartAssetIDs: chartAssetIDs,
+            locations: locations
+        )
     }
 
     func clearActiveRuntimeCheckpoint(for conversationID: UUID) {
@@ -101,7 +123,13 @@ final class AgentConversationStore: ObservableObject {
         conversation.runtimeMetadata.removeValue(forKey: "active_run_id")
         conversation.runtimeMetadata.removeValue(forKey: "active_run_question")
         conversation.runtimeMetadata.removeValue(forKey: "active_run_chart_asset_ids")
+        conversation.runtimeMetadata.removeValue(forKey: "active_run_locations")
         upsert(conversation)
+    }
+
+    func deleteConversation(id: UUID) {
+        conversations.removeAll { $0.id == id }
+        try? FileManager.default.removeItem(at: directory.appendingPathComponent(id.uuidString + ".json"))
     }
 
     func removeAll() {
@@ -109,6 +137,42 @@ final class AgentConversationStore: ObservableObject {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         conversations = []
     }
+
+#if DEBUG
+    func prepareUITestSeedConversationIfNeeded() {
+        if let existing = conversations.first(where: { $0.title == Self.uiTestSeedTitle }) {
+            var refreshed = existing
+            refreshed.updatedAt = Date(timeIntervalSinceNow: 120)
+            conversations.removeAll { $0.id == refreshed.id }
+            conversations.insert(refreshed, at: 0)
+            persist(refreshed)
+            return
+        }
+
+        let anchor = Date(timeIntervalSinceNow: 120)
+        var value = AgentConversation.new(now: anchor)
+        value.title = Self.uiTestSeedTitle
+        value.messages = [
+            AgentConversationMessage(kind: .userMessage, text: "UI Test round one question", createdAt: anchor.addingTimeInterval(-5)),
+            AgentConversationMessage(
+                kind: .assistantMessage,
+                text: "UI Test round one answer. " + String(repeating: "Grounded local evidence remains attached to this conversation. ", count: 8),
+                createdAt: anchor.addingTimeInterval(-4)
+            ),
+            AgentConversationMessage(kind: .userMessage, text: "UI Test round two question", createdAt: anchor.addingTimeInterval(-3)),
+            AgentConversationMessage(
+                kind: .assistantMessage,
+                text: "UI Test round two answer. " + String(repeating: "The next round should preserve the earlier context on this device. ", count: 8),
+                createdAt: anchor.addingTimeInterval(-2)
+            ),
+            AgentConversationMessage(kind: .userMessage, text: "UI Test round three question", createdAt: anchor.addingTimeInterval(-1)),
+            AgentConversationMessage(kind: .assistantMessage, text: "UI Test round three answer", createdAt: anchor)
+        ]
+        value.updatedAt = anchor
+        conversations.insert(value, at: 0)
+        persist(value)
+    }
+#endif
 
     private func reload() {
         guard let files = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) else { return }

@@ -1,82 +1,83 @@
-# StelyraAgent for iOS
+# Stelyra Agent iOS
 
-This repository contains the public native iOS source for StelyraAgent.
+Standalone iPhone client for Stelyra Agent.
 
-Included here are the SwiftUI application, local astrology calculation
-packages, Swiss Ephemeris source and data, tests, public content schemas, and
-the four-language fixed UI catalog.
+This is **not** the Interstellar/Stelyra application with an Agent tab added. It is a separate app and product target. The project reuses only clean deterministic astrology capabilities (AstroCore / Swiss Ephemeris, chart calculation models, wheel rendering, relationship calculation, and shared astrology terminology).
 
-## Deliberately excluded content
+## Product surface
 
-StelyraAgent's proprietary interpretation copy, editorial translations,
-prompt material, scoring and composition rules, and their generated runtime
-catalogs are not part of this repository or the AGPL source-code grant. A
-public build keeps local chart calculation available and reports proprietary
-interpretation content as unavailable; it does not replace that content with
-generic text.
+The production app has one root experience:
 
-The Relay service, production infrastructure, credentials, user data, build
-artifacts, and the unrelated web application are also not included.
+```text
+Stelyra Agent Chat
+├── Themes
+├── Charts
+├── Profiles
+├── Conversation History
+├── Conversation Assets / Chart Detail
+└── More
+    ├── Profile
+    ├── Profiles
+    ├── Account
+    ├── Credits
+    ├── Settings
+    ├── Privacy
+    ├── Legal
+    └── Support
+```
 
-See [ios/LICENSE.md](ios/LICENSE.md) for the precise licensing boundary.
+Do not re-add the old Today / Charts tab / Ask / legacy Profile / Reports / Commerce shell.
 
-## Requirements
+## Identity
 
-- macOS with Xcode supporting Swift 6 and iOS 17 or later
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen)
-- Node.js for fixed-UI localization validation
+- Bundle ID: `com.xiaoguiwk.stelyraagent`
+- Display name: `Stelyra Agent`
+- Guest use does not create a server user.
+- Sign in with Apple creates the Stelyra server account/wallet.
+- Any local installation UUID is not a server user ID and must never be used as `appAccountToken`.
+
+See `../docs/APPLE_SIGN_IN_SETUP.md` before testing Apple login on a device.
+
+## Runtime
+
+Debug currently points to the LAN Runtime configured in `ios/project.yml`:
+
+```text
+http://192.168.0.103:8787
+```
+
+The iOS app never stores DeepSeek/OpenRouter secrets. AI requests go through the independent Stelyra Runtime.
 
 ## Generate and build
+
+`ios/project.yml` is authoritative for the Xcode project structure. The deployment
+verification target is a connected physical iPhone; do not substitute a Simulator.
 
 ```sh
 xcodegen generate --spec ios/project.yml
 
 xcodebuild \
   -project ios/StelyraAgent.xcodeproj \
-  -scheme StelyraAgent \
-  -sdk iphonesimulator \
-  -destination 'generic/platform=iOS Simulator' \
-  CODE_SIGNING_ALLOWED=NO \
+  -scheme 'StelyraAgent Live Sandbox' \
+  -configuration Debug \
+  -destination 'platform=iOS,id=<connected-device-udid>' \
+  -allowProvisioningUpdates \
   build
 ```
 
-The checked-in Xcode project is generated from `ios/project.yml`. Regenerate
-it after changing project structure; do not hand-edit `project.pbxproj`.
+Do not add an `App/` wildcard to `project.yml`; sources are intentionally whitelisted so copied legacy code cannot silently return to the production target.
 
-## Offline location data
-
-The app bundles a compact SQLite index of global GeoNames cities and their
-IANA time zones. Attribution and dataset versions are recorded in
-`ios/App/Resources/OfflineLocationData-LICENSES.txt` and in the database
-metadata table. The large Timezone Boundary Builder source archive is only a
-build-time input and is not included in the app or this repository.
-
-`scripts/build-ios-offline-locations.py` deterministically rebuilds the index
-from checksum-locked GeoNames and Timezone Boundary Builder archives. Its
-fixture test is in `tests/data/test_build_ios_offline_locations.py`.
-
-Package tests can be run independently:
+## Tests
 
 ```sh
+pytest -q tests/test_stelyraagent_*.py
 swift test --package-path ios/Packages/AstroCore
-swift test --package-path ios/Packages/ContentKit
 ```
 
-## Runtime services
+The checked-in project may be opened directly, but after any project-structure change regenerate it with XcodeGen on macOS.
 
-AI report delivery, commerce synchronization, and feedback use an external
-Relay API. The Relay implementation and production configuration are not part
-of this iOS source repository. No API keys or private credentials are included.
+RevenueCat local Public SDK Key setup is documented in `../docs/REVENUECAT_SETUP.md`.
 
-## License
+## Licensing
 
-Unless excluded in [ios/LICENSE.md](ios/LICENSE.md) or covered by a bundled
-third-party notice, the iOS source is licensed under the GNU Affero General
-Public License version 3. The root `LICENSE` contains the full text.
-
-Swiss Ephemeris is distributed under its AGPL option; its upstream notices are
-preserved in `ios/Packages/AstroCore/Sources/CSwissEphemeris/`.
-
-## Support
-
-For app support and feedback, see [SUPPORT.md](SUPPORT.md).
+AstroCore includes Swiss Ephemeris under its bundled licensing terms. See `ios/LICENSE.md` and `ios/Packages/AstroCore/Sources/CSwissEphemeris/`.

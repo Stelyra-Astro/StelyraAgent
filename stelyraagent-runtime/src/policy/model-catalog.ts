@@ -1,10 +1,12 @@
 export type ModelProviderKind = 'deepseek' | 'openrouter';
+export type ModelReasoningEffort = 'low' | 'high' | 'max';
 
 export interface ModelPolicy {
   id: string;
   label: string;
   provider: ModelProviderKind;
   providerModel: string;
+  reasoningEffort?: ModelReasoningEffort;
   creditsRequired: number;
   maxInputTokens: number;
   maxOutputTokens: number;
@@ -45,6 +47,7 @@ export class ModelCatalog {
 
 function validateModel(model: ModelPolicy): ModelPolicy {
   if (!model.id.trim() || !model.label.trim() || !model.providerModel.trim()) throw new Error('Model policy requires id, label, and providerModel');
+  if (model.reasoningEffort != null && !['low', 'high', 'max'].includes(model.reasoningEffort)) throw new Error('Model reasoningEffort must be low, high, or max');
   if (!Number.isInteger(model.creditsRequired) || model.creditsRequired < 1 || model.creditsRequired > 10) throw new Error('Model creditsRequired must be 1-10');
   if (!Number.isInteger(model.maxInputTokens) || model.maxInputTokens < 1_000) throw new Error('Model maxInputTokens is invalid');
   if (!Number.isInteger(model.maxOutputTokens) || model.maxOutputTokens < 256) throw new Error('Model maxOutputTokens is invalid');
@@ -63,13 +66,16 @@ export function loadModelPolicies(env: NodeJS.ProcessEnv = process.env): ModelPo
       id: 'standard',
       label: 'Standard',
       provider: 'deepseek',
-      providerModel: env.DEEPSEEK_MODEL?.trim() || 'deepseek-chat',
+      providerModel: env.DEEPSEEK_MODEL?.trim() || 'deepseek-v4-flash',
       creditsRequired: 1,
-      maxInputTokens: 32_000,
-      maxOutputTokens: 4_096,
+      // The standard model gets enough room for a complete interaction and
+      // evidence-to-final pass. Overall tool rounds and final characters stay
+      // bounded separately by the Runtime policy.
+      maxInputTokens: 64_000,
+      maxOutputTokens: 8_192,
       maxToolRounds: 2,
       evidenceTargetTokens: 16_000,
-      maxProviderCost: 0.05,
+      maxProviderCost: 0.20,
       inputCostPerMillion: 1,
       outputCostPerMillion: 4,
       enabled: true,
@@ -96,6 +102,7 @@ export function loadModelPolicies(env: NodeJS.ProcessEnv = process.env): ModelPo
       maxProviderCost: Number(item.maxProviderCost),
       inputCostPerMillion: Number(item.inputCostPerMillion),
       outputCostPerMillion: Number(item.outputCostPerMillion),
+      reasoningEffort: item.reasoningEffort == null ? undefined : String(item.reasoningEffort) as ModelReasoningEffort,
       enabled: item.enabled !== false,
       agentEligible: item.agentEligible !== false,
     });

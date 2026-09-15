@@ -146,7 +146,7 @@ final class AgentTechniquePlanner {
             let aspects = SwissEphemerisCalculator.compare(
                 moving: moving,
                 reference: reference,
-                orbDegrees: ChartEventBuilder.transitAspectOrbDegrees
+                orbDegrees: StelyraAgentChartPolicy.transitAspectOrbDegrees
             )
             .filter { aspect in
                 guard let body = CelestialBody(rawValue: aspect.firstID) else { return false }
@@ -182,7 +182,7 @@ final class AgentTechniquePlanner {
                         natalReferenceLongitude: aspect.secondLongitude,
                         kind: aspect.kind,
                         exactDate: exact,
-                        orbDegrees: ChartEventBuilder.transitAspectOrbDegrees
+                        orbDegrees: StelyraAgentChartPolicy.transitAspectOrbDegrees
                       )
                 else { continue }
 

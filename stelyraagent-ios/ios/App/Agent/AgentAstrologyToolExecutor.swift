@@ -46,12 +46,17 @@ struct AgentKnownLocation: Equatable, Sendable {
 struct AgentLocalContextSnapshot {
     let primaryID: String
     let primary: UserProfile
-    let savedPeople: [String: UserProfile]
-    let locations: [String: ChartLocationSelection]
+    let primaryIsConfigured: Bool
+    var savedPeople: [String: UserProfile]
+    var locations: [String: ChartLocationSelection]
     let preset: CalculationPreset
 
+    mutating func add(location: ChartLocationSelection, id: String) {
+        locations[id] = location
+    }
+
     @MainActor
-    static func from(model: AppModel) -> AgentLocalContextSnapshot {
+    static func from(model: StelyraAgentLocalModel) -> AgentLocalContextSnapshot {
         var people = Dictionary(uniqueKeysWithValues: model.savedPeople.map { ($0.id.uuidString, $0.profile) })
         people["primary"] = model.profile
         let primaryLocation = ChartLocationSelection(
@@ -72,6 +77,7 @@ struct AgentLocalContextSnapshot {
         return AgentLocalContextSnapshot(
             primaryID: "primary",
             primary: model.profile,
+            primaryIsConfigured: model.primaryProfileConfigured,
             savedPeople: people,
             locations: locations,
             preset: model.presets[.natal] ?? .modern
@@ -86,6 +92,7 @@ private struct ParsedEvidenceRequest {
     let endDate: Date?
     let locationIDs: [String]
     let resolution: String?
+    let requiresCompleteTimeScope: Bool
 
     var targetDate: Date? { startDate }
     var rangeFingerprint: String? {
@@ -103,6 +110,9 @@ final class AgentAstrologyToolExecutor {
         case missingSubject(String)
         case relationshipNeedsTwoSubjects
         case missingLocation(String)
+        case missingDate(String)
+        case missingTimeScope(String)
+        case missingInputs([AgentInteractionRequirement])
         case missingEphemeris
 
         var code: String {
@@ -112,18 +122,26 @@ final class AgentAstrologyToolExecutor {
             case .missingSubject: "missing_subject"
             case .relationshipNeedsTwoSubjects: "relationship_needs_two_subjects"
             case .missingLocation: "missing_location"
+            case .missingDate: "missing_date"
+            case .missingTimeScope: "missing_time_scope"
+            case .missingInputs: "missing_required_input"
             case .missingEphemeris: "missing_ephemeris"
             }
         }
 
         var errorDescription: String? {
             switch self {
-            case .malformedRequest: "The astrology evidence request is malformed."
-            case let .unsupportedCapability(value): "Unsupported astrology capability: \(value)."
-            case let .missingSubject(value): "A required profile is missing: \(value)."
-            case .relationshipNeedsTwoSubjects: "Relationship analysis requires two selected profiles."
-            case let .missingLocation(value): "A required structured location is missing: \(value)."
-            case .missingEphemeris: "The bundled Swiss Ephemeris data could not be found."
+            case .malformedRequest: return "The astrology evidence request is malformed."
+            case let .unsupportedCapability(value): return "Unsupported astrology capability: \(value)."
+            case let .missingSubject(value): return "A required profile is missing: \(value)."
+            case .relationshipNeedsTwoSubjects: return "Relationship analysis requires two selected profiles."
+            case let .missingLocation(value): return "A required structured location is missing: \(value)."
+            case let .missingDate(value): return "A required analysis date is missing: \(value)."
+            case let .missingTimeScope(value): return "A required analysis period is missing: \(value)."
+            case let .missingInputs(requirements):
+                let labels = requirements.map(\.label).joined(separator: ", ")
+                return "Required astrology information is missing: \(labels)."
+            case .missingEphemeris: return "The bundled Swiss Ephemeris data could not be found."
             }
         }
     }
@@ -144,6 +162,8 @@ final class AgentAstrologyToolExecutor {
         context: AgentLocalContextSnapshot
     ) async throws -> [String: AgentJSONValue] {
         let requests = try parseRequests(actionPayload)
+        let missing = uniqueMissingInputs(requests.flatMap { missingInputs(for: $0, context: context) })
+        if !missing.isEmpty { throw ToolError.missingInputs(missing) }
         var allFacts: [AgentEvidenceFact] = []
         var logicalAssets: [ConversationChartAsset] = []
 
@@ -183,7 +203,9 @@ final class AgentAstrologyToolExecutor {
                 timingFacts = []
             }
 
-            let payloadData = try JSONEncoder().encode(computed.payload)
+            let payloadEncoder = JSONEncoder()
+            payloadEncoder.dateEncodingStrategy = .iso8601
+            let payloadData = try payloadEncoder.encode(computed.payload)
             let fingerprint = try AgentChartFingerprint.make(
                 AgentChartFingerprintInput(
                     chartKind: request.capability.rawValue,
@@ -251,6 +273,12 @@ final class AgentAstrologyToolExecutor {
     ) async throws -> (payload: AgentComputedChartPayload, location: ChartLocationSelection?) {
         let calculator = try calculatorInstance()
         let profiles = try request.subjects.map { try resolveProfile($0, context: context) }
+        if request.requiresCompleteTimeScope && (request.startDate == nil || request.endDate == nil) {
+            throw ToolError.missingTimeScope(request.capability.rawValue)
+        }
+        if request.capability.requiresTargetDate && request.startDate == nil {
+            throw ToolError.missingDate(request.capability.rawValue)
+        }
         let targetDate = request.targetDate ?? Date()
         let location = try resolveLocation(request.locationIDs.first, context: context, fallbackProfile: profiles.first)
 
@@ -284,7 +312,7 @@ final class AgentAstrologyToolExecutor {
             let aspects = SwissEphemerisCalculator.compare(
                 moving: moving,
                 reference: reference,
-                orbDegrees: ChartEventBuilder.transitAspectOrbDegrees
+                orbDegrees: StelyraAgentChartPolicy.transitAspectOrbDegrees
             )
             return (payload(request.capability, [reference, moving], aspects: aspects), location)
 
@@ -441,7 +469,7 @@ final class AgentAstrologyToolExecutor {
     }
 
     private func parseRequests(_ payload: [String: AgentJSONValue]) throws -> [ParsedEvidenceRequest] {
-        guard case let .array(rawRequests)? = payload["requests"] else { throw ToolError.malformedRequest }
+        guard case let .array(rawRequests)? = payload["requests"], !rawRequests.isEmpty else { throw ToolError.malformedRequest }
         return try rawRequests.map { raw in
             guard case let .object(object) = raw,
                   case let .string(capabilityValue)? = object["capability"],
@@ -458,7 +486,10 @@ final class AgentAstrologyToolExecutor {
             var startDate: Date?
             var endDate: Date?
             var resolution: String?
-            if case let .object(scope)? = object["time_scope"] {
+            var requiresCompleteTimeScope = false
+            if let rawScope = object["time_scope"] {
+                guard case let .object(scope) = rawScope else { throw ToolError.malformedRequest }
+                requiresCompleteTimeScope = scope["end"] != nil || scope["resolution"] != nil
                 if case let .string(value)? = scope["start"] { startDate = parseAgentDate(value) }
                 if case let .string(value)? = scope["end"] { endDate = parseAgentDate(value) }
                 if case let .string(value)? = scope["resolution"] { resolution = value }
@@ -469,8 +500,97 @@ final class AgentAstrologyToolExecutor {
                 startDate: startDate,
                 endDate: endDate,
                 locationIDs: locationIDs,
-                resolution: resolution
+                resolution: resolution,
+                requiresCompleteTimeScope: requiresCompleteTimeScope
             )
+        }
+    }
+
+    private func missingInputs(
+        for request: ParsedEvidenceRequest,
+        context: AgentLocalContextSnapshot
+    ) -> [AgentInteractionRequirement] {
+        var requirements: [AgentInteractionRequirement] = []
+        for (index, subject) in request.subjects.enumerated() {
+            let complete: Bool
+            if subject == "primary" {
+                complete = context.primaryIsConfigured && context.primary.isAstrologyComplete
+            } else {
+                complete = context.savedPeople[subject]?.isAstrologyComplete == true
+            }
+            guard !complete else { continue }
+            let isPrimary = subject == "primary"
+            let isRelationship = request.capability.isRelationship
+            requirements.append(AgentInteractionRequirement(
+                id: isPrimary ? "primary_profile" : (isRelationship ? "relationship_person" : "subject_profile_\(index + 1)"),
+                type: .profile,
+                label: isPrimary ? "Your profile" : "Other person",
+                required: true,
+                role: isPrimary ? "primary" : (isRelationship ? "secondary" : "subject"),
+                requestedID: subject,
+                allowCreate: true,
+                options: []
+            ))
+        }
+
+        if usesLocation(request.capability) {
+            for locationID in request.locationIDs {
+                if context.locations[locationID]?.isValid != true {
+                    requirements.append(AgentInteractionRequirement(
+                        id: locationID,
+                        type: .location,
+                        label: "Analysis location",
+                        required: true,
+                        role: "target",
+                        requestedID: locationID,
+                        allowCreate: true,
+                        options: []
+                    ))
+                }
+            }
+        }
+
+        if request.requiresCompleteTimeScope && (request.startDate == nil || request.endDate == nil) {
+            requirements.append(AgentInteractionRequirement(
+                id: "analysis_time_range",
+                type: .dateRange,
+                label: "Analysis period",
+                required: true,
+                role: "target",
+                requestedID: nil,
+                allowCreate: false,
+                options: []
+            ))
+        } else if request.capability.requiresTargetDate && request.startDate == nil {
+            requirements.append(AgentInteractionRequirement(
+                id: "analysis_date",
+                type: .date,
+                label: "Analysis date",
+                required: true,
+                role: "target",
+                requestedID: nil,
+                allowCreate: false,
+                options: []
+            ))
+        }
+        return requirements
+    }
+
+    private func uniqueMissingInputs(_ requirements: [AgentInteractionRequirement]) -> [AgentInteractionRequirement] {
+        var seen = Set<String>()
+        return requirements.filter { requirement in
+            let key = "\(requirement.type.rawValue)|\(requirement.id)|\(requirement.requestedID ?? "")"
+            return seen.insert(key).inserted
+        }
+    }
+
+    private func usesLocation(_ capability: AgentCapability) -> Bool {
+        switch capability {
+        case .transit, .solarReturn, .lunarReturn, .currentSky, .relocation,
+             .compositeTransit, .davisonTransit:
+            true
+        default:
+            false
         }
     }
 
@@ -492,8 +612,11 @@ final class AgentAstrologyToolExecutor {
     }
 
     private func resolveProfile(_ id: String, context: AgentLocalContextSnapshot) throws -> UserProfile {
-        if id == "primary" { return context.primary }
-        guard let profile = context.savedPeople[id] else { throw ToolError.missingSubject(id) }
+        if id == "primary" {
+            guard context.primaryIsConfigured, context.primary.isAstrologyComplete else { throw ToolError.missingSubject("primary") }
+            return context.primary
+        }
+        guard let profile = context.savedPeople[id], profile.isAstrologyComplete else { throw ToolError.missingSubject(id) }
         return profile
     }
 
@@ -504,9 +627,11 @@ final class AgentAstrologyToolExecutor {
     ) throws -> ChartLocationSelection? {
         if let id {
             guard let location = context.locations[id] else { throw ToolError.missingLocation(id) }
+            guard location.isValid else { throw ToolError.missingLocation(id) }
             return location
         }
         guard let profile = fallbackProfile else { return nil }
+        guard profile.isAstrologyComplete else { throw ToolError.missingLocation(id ?? "profile") }
         return ChartLocationSelection(
             placeName: profile.placeName,
             timezoneID: profile.timezoneID,

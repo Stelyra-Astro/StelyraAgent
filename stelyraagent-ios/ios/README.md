@@ -1,82 +1,35 @@
-# StelyraAgent for iOS
+# Stelyra Agent native target
 
-This directory contains the native, offline-first iPhone application.
+This directory is the standalone Stelyra Agent iOS target.
 
-The current implementation is the V1 offline-first vertical slice:
+The production target intentionally compiles only:
 
-- Today / Charts / Ask / Profile SwiftUI navigation;
-- Natal, Current Sky, Transits, and Secondary Progressions;
-- Modern and Classical consumer presets, with legacy Special decoding only;
-- single and double wheels, aspect matrices, and expandable insight cards;
-- local-day Today events, event-time chart links, and a locally calculated
-  seven-day transit calendar and comprehensive weekly view;
-- English by default with Simplified Chinese selectable in Settings;
-- a local people library with relationships and avatars, Apple Maps
-  search/selection, reverse geocoding, automatic time zones, editable
-  coordinates, and opt-in location;
-- a local `AstroCore` Swift package;
-- the official Swiss Ephemeris 2.10.3 C engine compiled from source;
-- bundled Swiss Ephemeris data;
-- chart-specific, Git-ignored proprietary source packs compiled into removable
-  runtime interpretation bundles.
+- the Stelyra Agent app shell and Agent UI;
+- local conversation/profile/asset state;
+- Agent account/StoreKit/runtime bridge;
+- clean chart/profile types extracted for this app;
+- AstroCore / Swiss Ephemeris;
+- chart wheel rendering and relationship calculation required by Agent tools.
 
-The current full application still requires physical-device installation,
-offline regression, small-screen/accessibility checks, and release licensing
-review before it can be treated as a release candidate. See
-[`../docs/ios-v6-rebuild-plan.md`](../docs/ios-v6-rebuild-plan.md).
+It intentionally does **not** compile the old Interstellar/Stelyra Today, Ask, Reports, Commerce, cloud-backup, report-generation, or legacy account UI/pipelines.
 
-## Generate and verify
+`project.yml` is the source of truth. Keep explicit source paths; never replace them with `- path: App`.
 
-```sh
-cd ios
-xcodegen generate
-swift test --package-path Packages/AstroCore
-xcodebuild \
-  -project StelyraAgent.xcodeproj \
-  -scheme StelyraAgent \
-  -sdk iphoneos \
-  -destination 'generic/platform=iOS' \
-  CODE_SIGNING_ALLOWED=NO \
-  build
+## Bundle and signing
+
+```text
+Bundle ID: com.xiaoguiwk.stelyraagent
+Entitlement: Sign in with Apple
 ```
 
-The Xcode project is generated from `project.yml`; do not hand-edit
-`project.pbxproj`.
+The Apple Developer App ID/provisioning profile and Runtime `APPLE_CLIENT_ID` must match this Bundle ID. See `../../docs/APPLE_SIGN_IN_SETUP.md`.
 
-Before staging or publishing any iOS work, run:
+## Local StoreKit test product
 
-```sh
-../scripts/check-private-content.sh
+The local StoreKit configuration contains only the independent Stelyra Agent consumable test product:
+
+```text
+com.xiaoguiwk.stelyraagent.credits10
 ```
 
-## Commerce Sandbox
-
-`StelyraAgent Live Sandbox` runs the Debug configuration without attaching a
-local StoreKit configuration, uses real App Store Connect Sandbox products,
-uses development App Attest, and never falls back to the production Relay.
-Set `STELYRAAGENT_SANDBOX_RELAY_BASE_URL` to the
-HTTPS hostname of the staging Relay before running on a physical device; the
-default `http://127.0.0.1:8080` is only for a local Relay.
-
-The staging Relay is defined by `../infra/deploy/compose.relay-sandbox.yaml`
-and `../infra/deploy/Caddyfile.sandbox`. It keeps App Attest verification on,
-uses the development App Attest environment, and has a separate database and
-host from production. Production continues to use the `StelyraAgent` scheme,
-the Release configuration, and the production-only Relay.
-
-Official builds compile chart-specific files under `PrivateContent/` and
-`PrivateRules/` into `PrivateContent-*.json`, `PrivateCorpus-*.json`, and
-`PrivateRules-*.json` runtime resources. All private sources and compiled
-resources are intentionally ignored. A public
-build without them keeps chart calculation available but marks interpretation
-content unavailable; it never substitutes generic copy for proprietary
-interpretation.
-
-## Licensing
-
-The iOS source uses Swiss Ephemeris under the AGPL 3.0 choice.
-The pinned upstream source and its license texts are stored in
-`Packages/AstroCore/Sources/CSwissEphemeris`. A closed-source distribution
-requires resolving the separate Swiss Ephemeris Professional License before
-release. Original interpretation copy, translations, and private editorial
-rule packs are separately copyrighted content; see [`LICENSE.md`](./LICENSE.md).
+Legacy Interstellar subscription products are intentionally not inherited. A future Stelyra Agent subscription catalog must be defined explicitly as Stelyra Agent product policy.

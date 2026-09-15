@@ -30,6 +30,8 @@ export class OpenAICompatibleAgentProvider implements ModelProvider {
       question: request.question,
       draftContext: request.draftContext,
       localMemory: request.localMemory,
+      aiDataConsent: request.aiDataConsent,
+      language: request.language,
       orchestrationPolicy: trustedPolicy,
       actionResults: request.actionResults,
     });
@@ -49,6 +51,9 @@ export class OpenAICompatibleAgentProvider implements ModelProvider {
       prompt,
       maxOutputTokens: request.maxOutputTokens,
       timeout: this.timeoutMs,
+      providerOptions: request.reasoningEffort
+        ? { [this.name]: { reasoningEffort: request.reasoningEffort } }
+        : undefined,
     });
     const usage = normalizeUsage(result.usage, result.text, budget.estimatedInputTokens, request);
     try {

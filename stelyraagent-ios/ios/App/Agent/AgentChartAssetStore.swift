@@ -57,6 +57,12 @@ final class AgentChartAssetStore: ObservableObject {
         timeSummary: String?,
         resolution: String?
     ) -> ConversationChartAsset {
+        if let existing = assets.first(where: {
+            $0.conversationID == conversationID && $0.semanticFingerprint == semanticFingerprint
+        }) {
+            return existing
+        }
+
         let asset = ConversationChartAsset(
             assetID: UUID(),
             conversationID: conversationID,
@@ -122,7 +128,24 @@ final class AgentChartAssetStore: ObservableObject {
 
     private func reloadIndex() {
         guard let data = try? Data(contentsOf: indexURL), let decoded = try? decoder.decode([ConversationChartAsset].self, from: data) else { return }
-        assets = decoded
+        let normalized = normalizedAssets(decoded)
+        assets = normalized
+        if normalized != decoded { persistIndex() }
+    }
+
+    private func normalizedAssets(_ values: [ConversationChartAsset]) -> [ConversationChartAsset] {
+        let ordered = values.enumerated().sorted { left, right in
+            if left.element.createdAt != right.element.createdAt {
+                return left.element.createdAt < right.element.createdAt
+            }
+            return left.offset < right.offset
+        }
+        var seen = Set<String>()
+        return ordered.compactMap { item in
+            let key = "\(item.element.conversationID.uuidString)|\(item.element.semanticFingerprint)"
+            guard seen.insert(key).inserted else { return nil }
+            return item.element
+        }
     }
 
     private func persistIndex() {

@@ -30,6 +30,66 @@ docker-compose.yml     Runtime + Admin NAS topology
 
 StelyraAgent is independent from the old Interstellar Relay, database, account system, Credits ledger and Admin.
 
+### iOS production target isolation
+
+The iOS application is a standalone product, not the legacy app with an Agent tab.
+
+For the main chat/product surface, use `docs/reference/StelyraAgent_UI_Prototype_v3.html` as the visual/interaction reference unless a newer explicit design overrides it.
+
+- Bundle ID is `com.xiaoguiwk.stelyraagent`.
+- The production root is the single Stelyra Agent conversation surface.
+- Do not re-add legacy Today / Ask / Reports / Commerce / legacy Profile or tab-shell sources to the production target.
+- `stelyraagent-ios/ios/project.yml` uses an explicit source whitelist by design; never replace it with an `App/` wildcard.
+- Reuse AstroCore, deterministic chart/relationship calculation and rendering through clean extracted interfaces only.
+- Sign in with Apple is the only server-account creation path. First launch may have local installation state but must not create a server user.
+- The old app and Stelyra Agent must be able to coexist on the same iPhone.
+- See `docs/APPLE_SIGN_IN_SETUP.md` for the external Apple configuration required for device login.
+
+### Current standalone product/UI contract
+
+The current shipping product is **one Stelyra Agent conversation app**, not a multi-tab astrology app. The HTML reference at `docs/reference/StelyraAgent_UI_Prototype_v3.html` is the baseline for layout and interaction. Do not replace these interactions with generic SwiftUI defaults when doing so changes the product behavior or visual hierarchy.
+
+Required main-surface behavior:
+
+- top bar contains conversation title/subtitle, Credits, History and `•••`;
+- History switches/creates/deletes **local** Conversations;
+- `•••` must provide reachable Profile, Profiles, Account, Credits, Settings, Privacy, Legal and Support destinations;
+- `+` opens the custom 2×2 bottom sheet: Charts / Themes / Assets / Profiles;
+- Charts/Themes/Profiles add Draft Context only and must not auto-send;
+- the keyboard must be dismissible by scroll/tap/keyboard action;
+- Assets and Chart Detail are child surfaces of the current conversation, not legacy root tabs;
+- there is no production Today / Charts / Ask / Profile tab bar.
+
+If a future design intentionally changes these rules, update the reference/spec and contracts together. Do not infer a new IA from leftover legacy views.
+
+### Standalone identity / legacy zero-tolerance
+
+Production identity is:
+
+```text
+Bundle ID: com.xiaoguiwk.stelyraagent
+Apple client/audience: com.xiaoguiwk.stelyraagent
+StoreKit test Credits product: com.xiaoguiwk.stelyraagent.credits10
+```
+
+The old Interstellar/Stelyra application must remain independently installable on the same device. A Stelyra Agent build that overwrites it is a release-blocking bug.
+
+The production target must have **zero active** legacy business paths for:
+
+```text
+CommerceStore / CommerceIdentity
+legacy Transaction.updates consumer
+PendingReportManager
+AppAIReportService / AIGenerationClient
+INTERSTELLAR_RELAY_BASE_URL or old relay fallback
+legacy Premium products/entitlements
+legacy five-tab shell
+```
+
+Legacy material may remain only as documentation/test/migration reference when it is not compiled, started, network-reachable or authoritative. Reusing astrology capability means extracting the deterministic capability cleanly; it does **not** mean retaining the old app's account, payment, lifecycle or UI dependencies.
+
+First launch may create local installation state, but **must not create a server account or Wallet**. Only successful Sign in with Apple may create `AppleIdentity -> AstroAccount -> CreditsWallet`. Local installation identifiers must never be used as `account_id`, `wallet_id`, server user identity or StoreKit `appAccountToken`.
+
 ### iOS owns long-lived private state
 
 Keep local:
@@ -457,6 +517,31 @@ Rules:
 - `.pending` is not failure;
 - verified deliverable unfinished transactions must be reconciled before Reset/Delete;
 - never `finish()` just to clear a queue before server delivery succeeds.
+
+### RevenueCat integration boundary
+
+RevenueCat is the iOS product/catalog/paywall integration for Stelyra Agent. It is
+not a replacement for the Runtime financial ledger or Apple transaction
+verification.
+
+- The local RevenueCat Apple/iOS Public SDK Key belongs in the ignored file
+  `stelyraagent-ios/ios/Config/RevenueCat.local.xcconfig`, using the
+  `REVENUECAT_PUBLIC_SDK_KEY = appl_...` setting. Never commit, log or package
+  that local file.
+- Configure RevenueCat only after Runtime has created and returned an
+  `AstroAccount`. Use that server `account_id` as the explicit RevenueCat
+  `appUserID`; a guest installation or installation UUID must never initialize
+  an anonymous RevenueCat identity.
+- RevenueCat owns the offerings/paywall and its SDK transaction observer. The
+  production target must not add a second app-owned `Transaction.updates`
+  consumer. A one-shot `Transaction.unfinished` pass is allowed only for
+  secure delivery recovery and destructive-action preflight.
+- Purchases must carry the current Runtime wallet's `appAccountToken`. The app
+  sends Apple's verified JWS to Runtime, and may finish the StoreKit
+  transaction only after Runtime confirms idempotent wallet delivery.
+- RevenueCat consumable history is not a Credits restore path. “Restore” in the
+  UI may only retry unfinished Apple transactions that Runtime has not yet
+  delivered.
 
 ## 18. Reset/Delete invariants
 

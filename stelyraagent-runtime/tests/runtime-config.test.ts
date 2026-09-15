@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { assertProductionEnvironment, loadRuntimeConfig } from '../src/config/runtime-config.ts';
 
 test('runtime config rejects invalid numeric budgets instead of accepting NaN or zero', () => {
@@ -13,6 +14,12 @@ test('runtime config exposes a finite provider timeout for model calls', () => {
   assert.equal(config.providerTimeoutMs, 45_000);
 });
 
+test('runtime bootstrap fallback uses the independent Stelyra Agent Apple client ID', () => {
+  const source = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8');
+  assert.match(source, /process\.env\.APPLE_CLIENT_ID \?\? 'com\.xiaoguiwk\.stelyraagent'/);
+  assert.doesNotMatch(source, /com\.example\.stelyraagent/);
+});
+
 test('production startup fails closed when security and paid-service configuration is missing', () => {
   assert.throws(
     () => assertProductionEnvironment({ NODE_ENV: 'production' }),
@@ -23,14 +30,14 @@ test('production startup fails closed when security and paid-service configurati
 test('production startup accepts the complete Phase 1 required secret set', () => {
   assert.doesNotThrow(() => assertProductionEnvironment({
     NODE_ENV: 'production',
-    APPLE_CLIENT_ID: 'com.example.stelyraagent',
+    APPLE_CLIENT_ID: 'com.xiaoguiwk.stelyraagent',
     APPLE_CLIENT_SECRET: 'secret',
     DATA_ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
     DEEPSEEK_API_KEY: 'deepseek-key',
     ADMIN_USERNAME: 'admin',
     ADMIN_PASSWORD: 'strong-password',
-    APP_STORE_BUNDLE_ID: 'com.example.stelyraagent',
+    APP_STORE_BUNDLE_ID: 'com.xiaoguiwk.stelyraagent',
     APPLE_ROOT_CA_PATHS: '/run/secrets/apple/AppleRootCA-G3.cer',
-    IAP_PRODUCT_CREDITS_JSON: '{"credits10":10}',
+    IAP_PRODUCT_CREDITS_JSON: '{"com.xiaoguiwk.stelyraagent.credits10":10}',
   }));
 });

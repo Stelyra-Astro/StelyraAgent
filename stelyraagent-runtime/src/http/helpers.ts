@@ -24,9 +24,16 @@ export function requireRunOwnership(run: RunView, accountId: string, services: R
 export function serializeRun(run: RunView): Record<string, unknown> {
   const payload = run.payload ?? {};
   const finalAnswer = payload.finalAnswer ?? null;
+  const creditsRequired = typeof payload.creditsRequired === 'number' && Number.isInteger(payload.creditsRequired)
+    ? payload.creditsRequired
+    : null;
   return {
     run_id: run.runId,
     status: run.status,
+    // This is resolved from the server Model Catalog and is read-only
+    // presentation metadata for the local conversation history. The client
+    // never supplies or controls this value.
+    credits_required: creditsRequired,
     action: run.pendingAction ? {
       id: run.pendingAction.id,
       type: run.pendingAction.type,

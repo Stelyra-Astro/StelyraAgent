@@ -1,0 +1,4 @@
+// Copy this file to RevenueCat.local.xcconfig and replace the placeholder.
+// This is the RevenueCat Apple/iOS Public SDK Key for the Stelyra Agent app.
+// Never commit the copied local file or place a Secret API Key here.
+REVENUECAT_PUBLIC_SDK_KEY = appl_REPLACE_WITH_STELYRA_AGENT_PUBLIC_KEY

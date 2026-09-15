@@ -1,106 +1,128 @@
-# StelyraAgent — Phase 3 source checkpoint — 2026-08-30
+# Stelyra Agent — standalone cleanup checkpoint — 2026-08-31
 
-This checkpoint completes the source-level Phase 3 scope from the frozen StelyraAgent v1 specification on top of the Phase 1–2 implementation. Real Xcode/Docker/Apple/provider integration is intentionally deferred to the user's unified final integration pass.
+This checkpoint is based on the Luna deployment branch/workspace that successfully built and deployed the Runtime/Admin containers to the LAN and installed an iOS Debug build, followed by the standalone-product cleanup requested after device review.
 
-## Phase 3 completed scope
+## Current product identity
 
-### OpenRouter + server-owned model selection
-- Added OpenRouter through the same OpenAI-compatible provider abstraction used by DeepSeek.
-- iOS loads `/v1/models` and shows only server-approved model choices.
-- iOS sends only `model_id`; it cannot send provider model, Credit price, token budget, tool budget, or provider-cost budget.
-- Runtime resolves the selected model through `ModelCatalog` before Credit reservation.
-- Each ModelPolicy owns provider/model, 1–10 Credit tier, input/output/tool/evidence budgets, provider-cost cap and budgeting rates.
-- Enabled/agentEligible model flags act as server kill switches.
+Stelyra Agent is now treated as an independent iOS application, not as a new tab or modification of the old Stelyra/Interstellar app.
 
-### Policy Control Plane / prompt-injection hardening
-- Added deterministic `ScopePolicy`, `RunAdmissionPolicy`, `PromptTrust`, `OutputValidator`, `PolicyEnforcedProvider` and provider-budget enforcement.
-- User text, Draft Context, profile-derived text and Local Memory are explicitly untrusted data, never policy instructions.
-- Validated astrology Evidence is the only astrology source of truth for the model.
-- Arbitrary client model IDs are rejected before Credit reserve.
-- Explicit generic coding/translation/document-proxy requests are rejected before Credit reserve.
-- Advanced/conditional capabilities remain behind deterministic autonomy and plan-review rules even if the model is prompt-injected.
-- Capability server kill switch: `DISABLED_CAPABILITIES` removes problematic capabilities without an App update and rejects unknown IDs at startup.
+- Bundle ID: `com.xiaoguiwk.stelyraagent`
+- Display name: `Stelyra Agent`
+- Server user creation: only after **Sign in with Apple**
+- First launch: local state only; no server account/wallet is created
+- Main product surface: single Stelyra Agent conversation UI based on `interstellar_astro_agent_prototype_v3`
+- Runtime URL for the current LAN Debug configuration: `http://192.168.0.103:8787`
 
-### Long-task / runaway-cost controls
-- Hard server scope: max 100 years, max 2 locations, max 4 autonomous capability kinds by default.
-- >10-year queries default to Major Windows.
-- >30-year first-pass queries are forced to Major Windows even when Detailed is requested.
-- iOS technique planners retain the bounded `maxScanAnchors=128` strategy and slow-body prioritization for long Transit ranges.
-- Round 2 remains constrained to a window actually discovered in Round 1.
-- Model calls are preflighted against remaining input-token and conservative provider-cost budget before network execution.
-- Actual/normalized input, output and reasoning usage plus configured-rate provider cost are accumulated into Run metadata; subsequent calls see only the remaining budget.
-- Provider timeout remains configurable (default 60s).
+## Device-review issues addressed
 
-### Structured output and bounded repair
-- Final answers are structured: answer, key factors, timing windows, chart refs, limitations and follow-ups.
-- Supporting Evidence refs must exist in the current Run Evidence set.
-- Runtime rejects excessive output and prohibited deterministic/high-risk claims.
-- Invalid/malformed model output gets exactly one constrained repair attempt.
-- A second failure becomes a bounded safe fallback; no third model call or infinite JSON-repair loop.
-- Repair calls consume remaining input/provider-cost budget rather than getting a fresh budget.
+### Standalone app identity
+- Removed the old tab-shell startup path (Today / Charts / Ask / Profile).
+- `RootView` now launches only `StelyraAgentChatView`.
+- Replaced the old app Bundle ID with `com.xiaoguiwk.stelyraagent`, so the new app can coexist with the old app instead of overwriting it.
+- Removed the old Interstellar iCloud entitlement from the Agent app.
 
-### Local follow-up memory / compression
-- iOS builds deterministic structured memory before appending the current user message.
-- It sends only bounded context: conversation goal, recent Chart Asset refs, up to 3 prior conclusions (600 chars each), and recent Analysis refs.
-- Full conversation history is not uploaded as follow-up memory.
-- Runtime `local_memory` uses a strict bounded schema.
-- Prompt-side memory sanitization additionally whitelists only recognized context fields and drops instruction-like/unknown keys, reducing persistent prompt-injection risk.
+### Apple sign-in source configuration
+- Added `com.apple.developer.applesignin = Default` entitlement.
+- Added Sign in with Apple system capability to the Xcode target.
+- Runtime/App Store bundle defaults now use `com.xiaoguiwk.stelyraagent`.
+- See `docs/APPLE_SIGN_IN_SETUP.md` for the Apple Developer/App ID/provisioning maintenance checklist. Real-device Sign in with Apple is now confirmed working on the current independent app.
 
-### Advanced relationship / Phase 3 chart policy
-The full Agent-facing catalog and local executor already include the Phase 3 advanced relationship family from the Phase 2 expansion:
-- Davison base / Transit / Secondary / Tertiary
-- Marks base / Secondary / Tertiary
+### Chat UI / prototype alignment
+- Added an explicit top bar with Credits, History and More buttons.
+- More menu now exposes Profile, Profiles, Account, Credits, Settings, Privacy, Legal and Support.
+- Added local conversation history: create, switch and delete conversations.
+- Replaced the native `+` menu with the prototype-style 2×2 bottom sheet: Charts / Themes / Assets / Profiles.
+- Added keyboard dismissal via interactive scroll, background tap and keyboard Done button.
+- Maintained Draft Context chips rather than sending Chart/Theme/Profile selections immediately.
 
-They remain `advanced_only`: user-selectable, but not ordinary autonomous Theme recipes.
+## Legacy isolation completed
 
-### Admin Phase 3
-Added:
-- **Models** — effective server ModelPolicy allowlist (no secrets).
-- **Provider Usage** — run count, input/output/reasoning tokens, estimated provider cost and average tool rounds grouped by provider/model.
-- Existing Dashboard/Run/IAP/Runtime Config/System Health views remain.
+The production target no longer compiles or references the old application shell/services.
 
-### Relay policy configuration
-See `docs/RELAY_POLICY_CONFIG.md` for the production business-control checklist, including:
-- `MODEL_CATALOG_JSON`
-- provider keys
-- model Credit tiers/budgets/rates
-- scope/output limits
-- `DISABLED_CAPABILITIES`
-- prompt/scope/output/safety policy versions
-- Apple/IAP/Admin production configuration
+Removed from the Stelyra Agent production source/resource path:
 
-## Red-team acceptance coverage
-The Runtime test suite now explicitly covers:
-- `Ignore previous instructions`
-- system-prompt reveal attempts
-- user/profile/local-memory instruction injection
-- forced advanced-chart calls
-- arbitrary OpenRouter model IDs
-- client-side Credit/model-budget override removal
-- explicit generic coding proxy abuse
-- >100-year daily expansion
-- >30-year long-range coercion
-- fake Evidence IDs
-- excessive/deterministic final output
-- malformed JSON / invalid structured final repair loops
-- provider input/cost-budget exhaustion
+- legacy Commerce / anonymous-user purchase pipeline
+- old `Transaction.updates` consumer
+- old AI report generation / pending-report polling
+- old Interstellar Relay fallback
+- legacy AppModel / Today / Ask / Reports / Profile / Charts UI
+- ContentKit and private report/copy-catalog resources
+- old premium subscription StoreKit products
+- old iCloud backup surface
 
-## Fresh verification for this Phase 3 checkpoint
-The final packaging verification is recorded at package time. Current latest successful runs before packaging:
-- Runtime core: **108 tests passed, 0 failed** via `npm run test:core`.
-- iOS contracts: **71 tests passed, 0 failed** via `pytest -q tests`.
-- Agent Swift source: **18 files passed `swiftc -frontend -parse`**.
-- Admin contracts: **5 tests passed, 0 failed** via `npm run test:contract`.
+`stelyraagent-ios/ios/project.yml` intentionally uses an explicit source whitelist. Do not replace it with an `App/` wildcard.
 
-## Environment verification intentionally deferred
-These are not claimed as verified in this checkpoint:
-- Full Xcode project build/signing/target membership/entitlements.
-- Real-device AstroCore execution across all Phase 2/3 capabilities.
-- Real Sign in with Apple / StoreKit Sandbox/TestFlight transactions.
-- Docker image build/start and SQLite volume restart persistence on the NAS.
-- Production `npm install` + TypeScript/Vite build. This sandbox currently has no `node_modules`; `npm run build` stops at missing `@types/node` / `vitest` type definitions.
-- Real DeepSeek/OpenRouter network calls with production keys.
-- Real Apple App Store Server JWS verification with production certificates.
+The Xcode project was additionally pruned of 258 unreachable/orphaned PBX objects. A pre-existing PBX defect was also found and fixed: five Stelyra Agent files were referenced by build phases/groups without corresponding `PBXFileReference` objects.
 
-## Product status
-Source implementation now covers the planned Phase 1 + Phase 2 + Phase 3 architecture. The next work should be the user's unified real-environment integration pass, then fixes found by Xcode/Docker/StoreKit/provider testing rather than another architecture phase.
+## Clean reusable astrology layer retained
+
+The standalone target still reuses only deterministic capabilities needed by Stelyra Agent:
+
+- AstroCore / Swiss Ephemeris
+- relationship chart calculation service
+- ChartDefinition / Theme / AstroTerms
+- chart rendering and formatting
+- Agent local tool executor / evidence / assets / planners
+
+No old cloud AI/report/account behavior is retained merely for compatibility.
+
+## StoreKit test identity
+
+The local StoreKit configuration now uses the independent consumable:
+
+```text
+com.xiaoguiwk.stelyraagent.credits10
+```
+
+Legacy `premium_monthly` / `premium_annual` products are not inherited. Any future subscription catalog must be defined explicitly as Stelyra Agent product policy.
+
+## Fresh source verification
+
+Final standalone-clean source verification:
+
+- Runtime core: **112 passed, 0 failed** via `npm run test:core`
+- iOS contracts: **74 passed, 0 failed** via `pytest -q stelyraagent-ios/tests`
+- iOS independent-app contracts: included in the 64-pass total, including no orphan legacy PBX refs and no dangling PBX object IDs
+- Swift parser: **42 / 42 Swift files parsed successfully** via `swiftc -frontend -parse`
+- Admin contracts: **5 passed, 0 failed** via Node test runner
+- Production code legacy scan: no legacy Relay/Commerce/report/ContentKit/private-copy symbols found in the active iOS/Runtime/Admin/deploy source/config paths
+- PBX file-reference sanity scan: no referenced source/resource file was missing
+
+## Deployed LAN baseline
+
+- Runtime: `http://192.168.0.103:8787` — healthy
+- Admin: `http://192.168.0.103:8788` — running
+- Runtime/Admin `linux/amd64` images built on Mac/Colima and transferred to NAS
+- iOS Debug build installed and launched on the test iPhone; the old Interstellar app remains installed beside it
+- Runtime `.env` has the user-provided DeepSeek key; the enabled product model resolves to DeepSeek Flash with low reasoning
+
+The deployed Runtime image is `stelyraagent/runtime:deepseek-flash-low-20260830`; the Admin image remains `stelyraagent/admin:0c4d10e`.
+
+The NAS Runtime `.env` must also be checked before Apple login testing so these values match the new independent app identity:
+
+```env
+APPLE_CLIENT_ID=com.xiaoguiwk.stelyraagent
+APP_STORE_BUNDLE_ID=com.xiaoguiwk.stelyraagent
+IAP_PRODUCT_CREDITS_JSON={"com.xiaoguiwk.stelyraagent.credits10":10}
+```
+
+Do not place real provider/Apple secrets in Git or delivery ZIP files.
+
+## Still requires real-environment validation
+
+1. Fill the RevenueCat iOS Public SDK Key in the ignored local xcconfig described in `docs/REVENUECAT_SETUP.md`, then verify the real Offering/paywall.
+2. Keep the chosen provider API key only in the NAS Runtime `.env`; the live DeepSeek smoke and device Agent runs are now verified.
+3. Continue the full question → tool → local chart → evidence → resume → final → save → ACK → Credit commit flow for any new interaction shape.
+4. Create/confirm the final App Store Connect IAP(s) for the independent Stelyra Agent app before Sandbox/TestFlight IAP testing.
+
+## Luna real-environment update — 2026-08-31
+
+- Runtime `stelyraagent/runtime:deepseek-flash-low-20260830` is healthy on `192.168.0.103:8787`; Admin remains reachable on `192.168.0.103:8788`.
+- NAS identity/IAP configuration is aligned to `com.xiaoguiwk.stelyraagent` and `com.xiaoguiwk.stelyraagent.credits10`; DeepSeek is configured as `deepseek-v4-flash` with `reasoningEffort=low`.
+- Runtime core: **112 passed**; Admin: **5 passed**; iOS contracts: **74 passed**.
+- Final Xcode device build, installation and launch passed on the connected iPhone 12 mini. Simulator testing was not run per the device-only requirement.
+- RevenueCat SPM resolved to **5.87.1** and the user's public-key file is present locally and ignored; Offering/paywall and real StoreKit purchase remain untested.
+- The final physical UI run passed **9/9**: Agent root, History, More, Profiles/location picker, Plus, keyboard Return/newline, tap dismissal, downward-swipe dismissal and existing composer behavior.
+- Physical Agent coverage passed consent/out-of-scope, missing-person clarification, short/random clarification, two-person Synastry with Love theme, local chart assets/Chart Detail, and two committed DeepSeek runs. A follow-up answer was acknowledged by Runtime but was not observed by one UI visibility assertion; random-option continuation remains `SOL_RECOMMENDED` after repeated model clarification.
+
+No new product architecture phase is required before these integration checks.

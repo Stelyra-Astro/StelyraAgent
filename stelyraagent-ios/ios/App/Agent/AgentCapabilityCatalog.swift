@@ -34,6 +34,22 @@ enum AgentCapability: String, CaseIterable, Codable, Sendable, Identifiable {
 
     var isRelationship: Bool { rawValue.hasPrefix("relationship.") }
 
+    /// A target date is a calculation input for time-dependent techniques. A
+    /// missing target is recoverable through the native required-input form;
+    /// it must never be silently replaced with an arbitrary current date when
+    /// the request included a time scope.
+    var requiresTargetDate: Bool {
+        switch self {
+        case .transit, .secondary, .tertiary, .solarArc, .solarReturn, .lunarReturn, .currentSky,
+             .compositeTransit, .compositeSecondaryCompare, .compositeTertiaryCompare,
+             .davisonTransit, .davisonSecondary, .davisonTertiary,
+             .marksSecondary, .marksTertiary:
+            true
+        default:
+            false
+        }
+    }
+
     var isAdvanced: Bool {
         switch self {
         case .harmonic12, .harmonic13,

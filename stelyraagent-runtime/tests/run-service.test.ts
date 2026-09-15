@@ -45,6 +45,21 @@ test('run pauses for an astrology action, resumes, completes, and commits only o
   assert.equal(credits.getReservationByRun('run_1')?.status, 'committed');
 });
 
+test('acknowledging a non-billable intent prompt releases the reservation', () => {
+  const { credits, wallet, service } = fixture();
+  service.createRun({ runId: 'run_intent_prompt', walletId: wallet.walletId, payload: { question: 'hi' }, creditsRequired: 1 });
+  service.startReasoning('run_intent_prompt');
+  service.complete('run_intent_prompt', {
+    text: 'Please send an astrology-related question.',
+    nonBillable: true,
+  });
+
+  service.acknowledge('run_intent_prompt');
+
+  assert.equal(credits.getReservationByRun('run_intent_prompt')?.status, 'released');
+  assert.equal(credits.getWallet(wallet.walletId)?.availableBalance, 2);
+});
+
 test('duplicate action submission is idempotent and does not increment tool rounds twice', () => {
   const { wallet, service } = fixture();
   service.createRun({ runId: 'run_1', walletId: wallet.walletId, payload: {}, creditsRequired: 1 });
@@ -91,6 +106,46 @@ test('submitted interaction result retains pending action metadata for determini
   service.submitAction('run_plan', 'plan_action', { approved: true });
   const results = service.getRun('run_plan').payload?.actionResults as Array<Record<string, unknown>>;
   assert.equal((results[0]?.action as any)?.payload?.interaction?.kind, 'plan_review');
+});
+
+test('submitted interaction result remains in the temporary Run payload for the next model decision', () => {
+  const { service } = fixture();
+  service.createRun({ runId: 'run_memory', walletId: null, creditsRequired: 0, payload: { question: 'Focus?' } });
+  service.startReasoning('run_memory');
+  service.requireAction('run_memory', {
+    id: 'choice_action',
+    type: 'interaction',
+    payload: { interaction: { kind: 'analysis_choice', prompt: 'Which area?', options: ['Career', 'Home'] } },
+  });
+
+  service.submitAction('run_memory', 'choice_action', { approved: true, selection: 'Career' });
+
+  const results = service.getRun('run_memory').payload?.actionResults as Array<Record<string, unknown>>;
+  assert.deepEqual(results[0]?.result, { approved: true, selection: 'Career' });
+});
+
+test('required-input interactions reject empty submissions and keep the form pending', () => {
+  const { service } = fixture();
+  service.createRun({ runId: 'run_required', walletId: null, creditsRequired: 0, payload: { question: 'Relationship?' } });
+  service.startReasoning('run_required');
+  service.requireAction('run_required', {
+    id: 'required_action',
+    type: 'interaction',
+    payload: {
+      interaction: {
+        kind: 'required_input',
+        prompt: 'Choose a person.',
+        requirements: [{ id: 'relationship_person', type: 'profile', role: 'secondary', required: true }],
+      },
+    },
+  });
+
+  assert.throws(
+    () => service.submitAction('run_required', 'required_action', { approved: true }),
+    /required input/i,
+  );
+  assert.equal(service.getRun('run_required').status, 'requires_action');
+  assert.equal(service.getRun('run_required').pendingAction?.id, 'required_action');
 });
 
 test('expiring a completed but unacknowledged run releases reserved credit because delivery was never confirmed', () => {

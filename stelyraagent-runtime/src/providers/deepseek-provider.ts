@@ -7,7 +7,7 @@ export class DeepSeekProvider implements ModelProvider {
   private readonly delegate: OpenAICompatibleAgentProvider;
 
   constructor(options: { apiKey: string; model?: string; baseURL?: string; timeoutMs?: number }) {
-    this.model = options.model ?? 'deepseek-chat';
+    this.model = options.model ?? 'deepseek-v4-flash';
     this.delegate = new OpenAICompatibleAgentProvider({
       name: 'deepseek',
       apiKey: options.apiKey,

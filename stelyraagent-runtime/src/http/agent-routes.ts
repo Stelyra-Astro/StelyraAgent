@@ -4,6 +4,8 @@ import { z } from 'zod';
 import type { RuntimeServices } from './runtime-services.ts';
 import { HTTPError, requirePrincipal, requireRunOwnership, serializeRun } from './helpers.ts';
 import { RunAdmissionError } from '../policy/run-admission-policy.ts';
+import { InvalidActionResultError } from '../run/run-service.ts';
+import { localizedRunFailure, OUTPUT_LANGUAGE_CODES } from '../policy/output-language.ts';
 
 
 const localMemorySchema = z.object({
@@ -16,6 +18,17 @@ const localMemorySchema = z.object({
   previousConclusions: z.array(z.string().max(800)).max(3).optional(),
   openQuestions: z.array(z.string().max(400)).max(3).optional(),
   analysisRefs: z.array(z.string().max(80)).max(10).optional(),
+  conversationHistory: z.array(z.object({
+    role: z.enum(['user', 'assistant', 'system']),
+    kind: z.string().max(40),
+    text: z.string().max(800),
+  }).strict()).max(20).optional(),
+  recentChartContext: z.array(z.object({
+    chartKind: z.string().max(120),
+    subjects: z.array(z.string().max(120)).max(4).optional(),
+    timeSummary: z.string().max(240).optional(),
+    resolution: z.string().max(120).optional(),
+  }).strict()).max(6).optional(),
 }).strict();
 
 const createRunSchema = z.object({
@@ -29,6 +42,8 @@ const createRunSchema = z.object({
   draft_context: z.array(z.record(z.string(), z.unknown())).optional(),
   model_id: z.string().min(1).max(120).optional(),
   local_memory: localMemorySchema.optional(),
+  ai_data_consent: z.boolean().default(false),
+  language: z.enum(OUTPUT_LANGUAGE_CODES).default('en'),
 });
 
 const actionSchema = z.object({
@@ -62,6 +77,8 @@ export function createAgentRoutes(services: RuntimeServices): Hono {
         clientManifest: body.client_manifest,
         draftContext: body.draft_context ?? [],
         localMemory: body.local_memory ?? null,
+        aiDataConsent: body.ai_data_consent,
+        language: body.language,
         modelId: admission.model.id,
         modelPolicyVersion: 1,
       },
@@ -70,8 +87,8 @@ export function createAgentRoutes(services: RuntimeServices): Hono {
     try {
       await services.agent.advance(runId);
     } catch (error) {
-      services.runService.fail(runId, error instanceof Error ? error.message : 'agent_error');
-      throw error;
+      const failed = failAgentRun(services, runId, error);
+      return c.json(serializeRun(failed));
     }
     return c.json(serializeRun(services.runService.getRun(runId)), 201);
   });
@@ -94,8 +111,8 @@ export function createAgentRoutes(services: RuntimeServices): Hono {
       try {
         await services.agent.advance(runId);
       } catch (error) {
-        services.runService.fail(runId, error instanceof Error ? error.message : 'agent_error');
-        throw error;
+        const failed = failAgentRun(services, runId, error);
+        return c.json(serializeRun(failed));
       }
     }
     return c.json(serializeRun(services.runService.getRun(runId)));
@@ -118,8 +135,15 @@ export function createAgentRoutes(services: RuntimeServices): Hono {
   routes.onError((error, c) => {
     if (error instanceof HTTPError) return c.json({ error: error.code, message: error.message }, error.status as 400);
     if (error instanceof RunAdmissionError) return c.json({ error: error.code, message: error.message }, error.status);
+    if (error instanceof InvalidActionResultError) return c.json({ error: error.code, message: error.message }, 422);
     throw error;
   });
 
   return routes;
+}
+
+function failAgentRun(services: RuntimeServices, runId: string, error: unknown) {
+  const run = services.runService.getRun(runId);
+  const payload = run.payload ?? {};
+  return services.runService.fail(runId, localizedRunFailure(error, payload.language));
 }

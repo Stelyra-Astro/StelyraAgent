@@ -68,6 +68,38 @@ test('relationship Chart Mode injects primary + selected person subjects', () =>
   assert.deepEqual(result.requests[0]?.subjects, ['primary', 'person_bill']);
 });
 
+test('relationship proposals with model aliases enter a typed profile handoff before calculation', () => {
+  const compiler = new AnalysisPlanCompiler();
+  const result = compiler.compile({
+    clientCapabilities,
+    draftContext: [],
+    candidateRequests: [{ capability: 'relationship.synastry', subjects: ['primary', 'partner'] }],
+  });
+  assert.equal(result.kind, 'interaction');
+  if (result.kind !== 'interaction') return;
+  assert.equal(result.interaction.kind, 'required_input');
+  assert.equal(result.interaction.requirements?.[0]?.type, 'profile');
+  assert.equal(result.interaction.requirements?.[0]?.role, 'secondary');
+  assert.equal(result.interaction.requirements?.[0]?.allowCreate, true);
+});
+
+test('a completed profile handoff canonicalizes relationship subjects for the next local request', () => {
+  const compiler = new AnalysisPlanCompiler();
+  const result = compiler.compile({
+    clientCapabilities,
+    draftContext: [],
+    candidateRequests: [{ capability: 'relationship.synastry', subjects: ['primary', 'partner'] }],
+    actionResults: [{
+      actionId: 'required_profile_1',
+      action: { type: 'interaction', payload: { interaction: { kind: 'required_input' } } },
+      result: { resolved_subjects: { secondary: 'person_bill' } },
+    }],
+  });
+  assert.equal(result.kind, 'requests');
+  if (result.kind !== 'requests') return;
+  assert.deepEqual(result.requests[0]?.subjects, ['primary', 'person_bill']);
+});
+
 test('selected chart outside client/server intersection is rejected', () => {
   const compiler = new AnalysisPlanCompiler();
   assert.throws(() => compiler.compile({

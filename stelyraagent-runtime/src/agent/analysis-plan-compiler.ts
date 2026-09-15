@@ -1,8 +1,9 @@
 import { SERVER_CAPABILITY_CATALOG, allowedCapabilities, canAgentAutonomouslySelect } from '../capabilities/catalog.ts';
-import type { AstrologyEvidenceRequest, InteractionDecision } from '../providers/model-provider.ts';
+import type { AstrologyEvidenceRequest, InteractionDecision, InteractionRequirement } from '../providers/model-provider.ts';
 import { ResolutionPolicy, type ResolutionDetail } from '../planning/resolution-policy.ts';
 import { ThemePolicyCatalog } from '../themes/theme-policy.ts';
 import { ScopePolicy } from '../policy/scope-policy.ts';
+import { localizedAgentCopy, normalizeOutputLanguage } from '../policy/output-language.ts';
 
 export interface DraftContextValue extends Record<string, unknown> {
   kind?: unknown;
@@ -12,7 +13,7 @@ export interface DraftContextValue extends Record<string, unknown> {
 
 export type CompiledAnalysisPlan =
   | { kind: 'requests'; requests: AstrologyEvidenceRequest[] }
-  | { kind: 'interaction'; interaction: InteractionDecision };
+  | { kind: 'interaction'; interaction: InteractionDecision; resumeRequests?: AstrologyEvidenceRequest[] };
 
 export class AnalysisPlanCompiler {
   private readonly themes = new ThemePolicyCatalog();
@@ -32,14 +33,23 @@ export class AnalysisPlanCompiler {
     candidateRequests: AstrologyEvidenceRequest[];
     actionResults?: Array<Record<string, unknown>>;
     creditsRequired?: number;
+    language?: string;
   }): CompiledAnalysisPlan {
     const allowed = allowedCapabilities(input.clientCapabilities, this.serverCapabilities);
     const selectedCharts = unique(values(input.draftContext, 'chart'));
-    const selectedPeople = unique(values(input.draftContext, 'person'));
+    const candidateRequests = input.candidateRequests.length > 0
+      ? input.candidateRequests
+      : selectedCharts.map((capability) => ({ capability, subjects: ['primary'] }));
+    const language = normalizeOutputLanguage(input.language);
+    const resolved = extractResolvedInputs(input.actionResults ?? []);
+    const selectedPeople = unique([
+      ...values(input.draftContext, 'person'),
+      ...Object.values(resolved.subjects),
+    ]);
     const selectedTheme = resolveSelectedTheme(input.draftContext, this.themes);
     const approvedReview = hasApprovedPlanReview(input.actionResults ?? []);
 
-    for (const request of input.candidateRequests) {
+    for (const request of candidateRequests) {
       if (!allowed.has(request.capability)) {
         throw new Error(`Capability ${request.capability} is not available for this client`);
       }
@@ -53,9 +63,10 @@ export class AnalysisPlanCompiler {
       if (!explicit && !canAgentAutonomouslySelect(request.capability, { conditionalAllowed: approvedReview })) {
         if (!approvedReview) {
           return this.planReview(
-            input.candidateRequests,
+            candidateRequests,
             input.creditsRequired ?? 1,
-            'This analysis includes an advanced or conditional chart and needs your confirmation.',
+            localizedAgentCopy('advancedPlanReview', language),
+            language,
           );
         }
       }
@@ -75,19 +86,17 @@ export class AnalysisPlanCompiler {
           themes: this.themes,
           question: input.question ?? '',
           selectedPeople,
-          candidateRequests: input.candidateRequests,
+          candidateRequests,
           allowed,
         })
-      : input.candidateRequests;
+      : candidateRequests;
 
-    if (selectedCharts.some(isRelationshipCapability) && relationshipSubjects(selectedPeople) === null) {
+    if ((selectedCharts.some(isRelationshipCapability) || themeRequests.some((request) => isRelationshipCapability(request.capability))) && relationshipSubjects(selectedPeople) === null) {
       return {
-        kind: 'interaction',
-        interaction: {
-          kind: 'required_input',
-          prompt: 'Choose the other person required for this relationship chart.',
-          fields: [{ id: 'person', type: 'profile', label: 'Person', required: true }],
-        },
+          ...requiredProfileInteraction(language),
+        resumeRequests: themeRequests.length > 0
+          ? themeRequests
+          : selectedCharts.map((capability) => ({ capability, subjects: ['primary'] })),
       };
     }
 
@@ -96,7 +105,7 @@ export class AnalysisPlanCompiler {
       compiledRequests = dedupeRequests(themeRequests);
     } else {
       const selectedRequests: AstrologyEvidenceRequest[] = selectedCharts.map((capability) => {
-        const proposed = themeRequests.find((request) => request.capability === capability) ?? input.candidateRequests.find((request) => request.capability === capability);
+        const proposed = themeRequests.find((request) => request.capability === capability) ?? candidateRequests.find((request) => request.capability === capability);
         const subjects = isRelationshipCapability(capability)
           ? relationshipSubjects(selectedPeople)!
           : selectedPeople.length > 0
@@ -117,6 +126,11 @@ export class AnalysisPlanCompiler {
       compiledRequests = dedupeRequests([...selectedRequests, ...extras]);
     }
 
+    compiledRequests = applyResolvedInputs(
+      canonicalizeRequests(compiledRequests, selectedPeople),
+      resolved,
+    );
+
     const resolutionChoice = extractResolutionChoice(input.actionResults ?? []);
     if (requiresResolutionChoice(input.question ?? '', compiledRequests) && !resolutionChoice) {
       return {
@@ -124,9 +138,10 @@ export class AnalysisPlanCompiler {
         interaction: {
           kind: 'analysis_choice',
           purpose: 'resolution',
-          prompt: 'How precise should the timing search be?',
+          prompt: localizedAgentCopy('resolutionPrompt', language),
           options: ['Overview', 'Balanced', 'Detailed', 'Major Windows Only'],
         },
+        resumeRequests: compiledRequests,
       };
     }
     if (resolutionChoice) {
@@ -147,7 +162,7 @@ export class AnalysisPlanCompiler {
       && !approvedReview;
 
     if (needsReview) {
-      return this.planReview(compiledRequests, input.creditsRequired ?? 1);
+      return this.planReview(compiledRequests, input.creditsRequired ?? 1, undefined, language);
     }
 
     const themeAuthorized = selectedTheme
@@ -163,7 +178,8 @@ export class AnalysisPlanCompiler {
   private planReview(
     requests: AstrologyEvidenceRequest[],
     credits: number,
-    lead = 'Review this analysis plan before local calculation.',
+    lead = localizedAgentCopy('planReviewLead', 'en'),
+    language = 'en',
   ): CompiledAnalysisPlan {
     const creditText = `${credits} Credit${credits === 1 ? '' : 's'}`;
     return {
@@ -172,10 +188,11 @@ export class AnalysisPlanCompiler {
         kind: 'plan_review',
         prompt: [
           lead,
-          `Charts: ${requests.map((request) => capabilityTitle(request.capability)).join(' + ')}`,
+          `Charts: ${requests.map((request) => capabilityTitle(request.capability, language)).join(' + ')}`,
           creditText,
         ].join('\n'),
       },
+      resumeRequests: requests,
     };
   }
 }
@@ -188,6 +205,26 @@ function values(context: DraftContextValue[], kind: string): string[] {
 
 function unique(values: string[]): string[] { return [...new Set(values)]; }
 function isRelationshipCapability(capability: string): boolean { return capability.startsWith('relationship.'); }
+
+function requiredProfileInteraction(language: string): Extract<CompiledAnalysisPlan, { kind: 'interaction' }> {
+  const requirement: InteractionRequirement = {
+    id: 'relationship_person',
+    type: 'profile',
+    role: 'secondary',
+    label: localizedAgentCopy('secondaryProfileLabel', language),
+    required: true,
+    allowCreate: true,
+  };
+  return {
+    kind: 'interaction',
+    interaction: {
+      kind: 'required_input',
+      prompt: localizedAgentCopy('requiredProfilePrompt', language),
+      requirements: [requirement],
+      fields: [{ id: requirement.id, type: requirement.type, label: requirement.label, required: true }],
+    },
+  };
+}
 
 function relationshipSubjects(selectedPeople: string[]): string[] | null {
   const people = unique(selectedPeople);
@@ -223,6 +260,77 @@ function hasApprovedPlanReview(actionResults: Array<Record<string, unknown>>): b
   });
 }
 
+function canonicalizeRequests(requests: AstrologyEvidenceRequest[], selectedPeople: string[]): AstrologyEvidenceRequest[] {
+  return requests.map((request) => {
+    const subjects = isRelationshipCapability(request.capability)
+      ? relationshipSubjects(selectedPeople) ?? ['primary']
+      : selectedPeople.length > 0
+        ? [selectedPeople.find((person) => person !== 'primary') ?? 'primary']
+        : ['primary'];
+    return { ...request, subjects };
+  });
+}
+
+interface ResolvedInputs {
+  subjects: Record<string, string>;
+  locations: Record<string, string>;
+  timeScope: Record<string, unknown> | null;
+}
+
+function extractResolvedInputs(actionResults: Array<Record<string, unknown>>): ResolvedInputs {
+  const subjects: Record<string, string> = {};
+  const locations: Record<string, string> = {};
+  let timeScope: Record<string, unknown> | null = null;
+  for (const record of actionResults) {
+    const action = asRecord(record.action);
+    const payload = asRecord(action?.payload);
+    const interaction = asRecord(payload?.interaction);
+    if (interaction?.kind !== 'required_input') continue;
+    const result = asRecord(record.result);
+    const rawSubjects = asRecord(result?.resolved_subjects);
+    if (rawSubjects) {
+      for (const [key, value] of Object.entries(rawSubjects)) {
+        if (typeof value === 'string' && value.trim()) subjects[key] = value.trim();
+      }
+    }
+    const rawLocations = asRecord(result?.resolved_locations);
+    if (rawLocations) {
+      for (const [key, value] of Object.entries(rawLocations)) {
+        if (typeof value === 'string' && value.trim()) locations[key] = value.trim();
+      }
+    }
+    const rawTimeScope = asRecord(result?.resolved_time_scope);
+    if (rawTimeScope) timeScope = { ...rawTimeScope };
+  }
+  return { subjects, locations, timeScope };
+}
+
+function applyResolvedInputs(requests: AstrologyEvidenceRequest[], resolved: ResolvedInputs): AstrologyEvidenceRequest[] {
+  const locationValues = unique(Object.values(resolved.locations));
+  return requests.map((request) => {
+    const next = { ...request };
+    if (locationValues.length > 0 && capabilityUsesLocation(request.capability)) {
+      const requestLocations = request.locations?.map((id) => resolved.locations[id] ?? resolved.locations.analysis_location ?? id) ?? [];
+      next.locations = unique(requestLocations.length > 0 ? requestLocations : locationValues).slice(0, 2);
+    }
+    if (resolved.timeScope && capabilityUsesTimeScope(request.capability)) {
+      next.time_scope = { ...(request.time_scope ?? {}), ...resolved.timeScope };
+    }
+    return next;
+  });
+}
+
+function capabilityUsesLocation(capability: string): boolean {
+  return [
+    'you.transit', 'you.solar_return', 'you.lunar_return', 'you.current_sky', 'you.relocation',
+    'relationship.composite_transit', 'relationship.davison_transit',
+  ].includes(capability);
+}
+
+function capabilityUsesTimeScope(capability: string): boolean {
+  return !['you.natal', 'relationship.synastry', 'relationship.composite', 'relationship.davison', 'relationship.marks'].includes(capability);
+}
+
 function resolveSelectedTheme(context: DraftContextValue[], themes: ThemePolicyCatalog) {
   const chip = context.find((item) => item.kind === 'theme');
   if (!chip) return undefined;
@@ -255,6 +363,7 @@ function extractResolutionChoice(actionResults: Array<Record<string, unknown>>):
     const interaction = asRecord(payload?.interaction);
     if (interaction?.kind !== 'analysis_choice' || interaction?.purpose !== 'resolution') continue;
     const result = asRecord(record.result);
+    if (result?.declined === true) return 'balanced';
     const raw = result?.selection ?? result?.value;
     if (typeof raw !== 'string') continue;
     switch (raw.toLowerCase()) {
@@ -380,7 +489,7 @@ function inferThemeHorizon(question: string, requests: AstrologyEvidenceRequest[
   return 'one_year';
 }
 
-function capabilityTitle(capability: string): string {
+function capabilityTitle(capability: string, language: string = 'en'): string {
   const titles: Record<string, string> = {
     'you.natal': 'Natal', 'you.transit': 'Transit', 'you.secondary': 'Secondary', 'you.tertiary': 'Tertiary',
     'you.solar_arc': 'Solar Arc', 'you.solar_return': 'Solar Return', 'you.lunar_return': 'Lunar Return',
@@ -390,5 +499,32 @@ function capabilityTitle(capability: string): string {
     'relationship.davison': 'Davison', 'relationship.davison_transit': 'Davison Transit', 'relationship.davison_secondary': 'Davison Secondary',
     'relationship.davison_tertiary': 'Davison Tertiary', 'relationship.marks': 'Marks', 'relationship.marks_secondary': 'Marks Secondary', 'relationship.marks_tertiary': 'Marks Tertiary',
   };
-  return titles[capability] ?? capability;
+  const localizedTitles: Record<string, string> = {
+    'you.natal': '本命盘',
+    'you.transit': '行运盘',
+    'you.secondary': '次限盘',
+    'you.tertiary': '三限盘',
+    'you.solar_arc': '太阳弧',
+    'you.solar_return': '太阳回归',
+    'you.lunar_return': '月亮回归',
+    'you.current_sky': '当前天空',
+    'you.relocation': '迁移盘',
+    'you.harmonic_12': '第十二谐波盘',
+    'you.harmonic_13': '第十三谐波盘',
+    'relationship.synastry': '比较盘',
+    'relationship.composite': '组合盘',
+    'relationship.composite_transit': '关系行运盘',
+    'relationship.composite_secondary_compare': '组合次限比较',
+    'relationship.composite_tertiary_compare': '组三限比较',
+    'relationship.davison': '达维森盘',
+    'relationship.davison_transit': '达维森行运盘',
+    'relationship.davison_secondary': '达维森次限盘',
+    'relationship.davison_tertiary': '达维森三限盘',
+    'relationship.marks': 'Marks盘',
+    'relationship.marks_secondary': 'Marks次限盘',
+    'relationship.marks_tertiary': 'Marks三限盘',
+  };
+  return normalizeOutputLanguage(language) === 'zh-Hans'
+    ? localizedTitles[capability] ?? capability
+    : titles[capability] ?? capability;
 }

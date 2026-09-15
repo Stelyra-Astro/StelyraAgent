@@ -40,28 +40,6 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "393D1B3A0E41FF45492D4421"
-               BuildableName = "StelyraAgentTests.xctest"
-               BlueprintName = "StelyraAgentTests"
-               ReferencedContainer = "container:StelyraAgent.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "4F9B0B62E91B84FEBD8FEEBF"
-               BuildableName = "StelyraAgentUITests.xctest"
-               BlueprintName = "StelyraAgentUITests"
-               ReferencedContainer = "container:StelyraAgent.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

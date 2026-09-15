@@ -1,6 +1,7 @@
 import { ProviderResponseError, type ModelProvider, type ModelProviderRequest, type ProviderDecision, type ProviderUsage } from '../providers/model-provider.ts';
 import { ProviderBudgetError } from './provider-budget.ts';
 import { OutputValidator, type StructuredFinalAnswer } from './output-validator.ts';
+import { localizedAgentCopy } from './output-language.ts';
 
 export class PolicyEnforcedProvider implements ModelProvider {
   readonly name: string;
@@ -20,7 +21,7 @@ export class PolicyEnforcedProvider implements ModelProvider {
     try {
       first = await this.delegate.generate(request);
     } catch (error) {
-      if (error instanceof ProviderBudgetError) return fallbackFinal();
+      if (error instanceof ProviderBudgetError) return fallbackFinal(request.language);
       const consumed = error instanceof ProviderResponseError ? error.usage : undefined;
       return this.repairOrFallback(request, normalizeProviderError(error), consumed);
     }
@@ -34,7 +35,7 @@ export class PolicyEnforcedProvider implements ModelProvider {
   private async repairOrFallback(request: ModelProviderRequest, reason: string, consumed?: ProviderUsage): Promise<ProviderDecision> {
     const repairRequest = subtractUsageFromBudget(request, consumed);
     if ((repairRequest.maxInputTokens ?? 1) <= 0 || (repairRequest.maxProviderCost ?? 1) <= 0) {
-      return withUsage(fallbackFinal(), consumed);
+      return withUsage(fallbackFinal(request.language), consumed);
     }
     try {
       const repaired = await this.delegate.generate({
@@ -44,10 +45,10 @@ export class PolicyEnforcedProvider implements ModelProvider {
       });
       const combinedUsage = addUsage(consumed, repaired.usage);
       if (repaired.kind === 'final' && !this.validationError(repaired, request)) return withUsage(repaired, combinedUsage);
-      return withUsage(fallbackFinal(), combinedUsage);
+      return withUsage(fallbackFinal(request.language), combinedUsage);
     } catch (error) {
       const secondUsage = error instanceof ProviderResponseError ? error.usage : undefined;
-      return withUsage(fallbackFinal(), addUsage(consumed, secondUsage));
+      return withUsage(fallbackFinal(request.language), addUsage(consumed, secondUsage));
     }
   }
 
@@ -75,16 +76,17 @@ function collectEvidenceIDs(actionResults: Array<Record<string, unknown>>): Set<
   return ids;
 }
 
-function fallbackFinal(): ProviderDecision {
+function fallbackFinal(language?: string): ProviderDecision {
+  const answer = localizedAgentCopy('safeFallbackPrompt', language);
   const structured: StructuredFinalAnswer = {
-    answer: 'I could not safely validate the model output for this run. No additional calculation or charge escalation was performed. You can retry the analysis or narrow the question.',
+    answer,
     keyFactors: [],
     timingWindows: [],
     chartRefs: [],
-    limitations: ['The generated answer did not satisfy StelyraAgent grounding or safety rules.'],
-    followUps: ['Retry this analysis', 'Narrow the question'],
+    limitations: [],
+    followUps: [],
   };
-  return { kind: 'final', text: structured.answer, structured, budgetLimited: true };
+  return { kind: 'final', text: structured.answer, structured, budgetLimited: true, nonBillable: true };
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {

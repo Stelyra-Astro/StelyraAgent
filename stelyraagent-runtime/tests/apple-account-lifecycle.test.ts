@@ -22,21 +22,21 @@ test('Apple token revoke posts the refresh token with the correct form contract'
     request = { url: String(input), init };
     return new Response(null, { status: 200 });
   };
-  const exchange = new AppleTokenExchange('com.example.stelyraagent', 'client-secret', fetchImpl);
+  const exchange = new AppleTokenExchange('com.xiaoguiwk.stelyraagent', 'client-secret', fetchImpl);
 
   await exchange.revoke('refresh-token-value');
 
   assert.equal(request?.url, 'https://appleid.apple.com/auth/revoke');
   assert.equal(request?.init?.method, 'POST');
   const body = request?.init?.body as URLSearchParams;
-  assert.equal(body.get('client_id'), 'com.example.stelyraagent');
+  assert.equal(body.get('client_id'), 'com.xiaoguiwk.stelyraagent');
   assert.equal(body.get('client_secret'), 'client-secret');
   assert.equal(body.get('token'), 'refresh-token-value');
   assert.equal(body.get('token_type_hint'), 'refresh_token');
 });
 
 test('Apple token revoke fails closed when client secret is missing', async () => {
-  const exchange = new AppleTokenExchange('com.example.stelyraagent');
+  const exchange = new AppleTokenExchange('com.xiaoguiwk.stelyraagent');
   await assert.rejects(() => exchange.revoke('refresh-token-value'), /client secret/i);
 });
 

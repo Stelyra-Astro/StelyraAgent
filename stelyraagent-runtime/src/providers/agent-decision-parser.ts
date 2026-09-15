@@ -9,6 +9,16 @@ const evidenceRequestSchema = z.object({
 });
 
 const evidenceRefs = z.array(z.string().min(1)).max(12);
+const interactionRequirementSchema = z.object({
+  id: z.string().min(1).max(80),
+  type: z.enum(['profile', 'location', 'date', 'date_range', 'resolution']),
+  label: z.string().min(1).max(200),
+  required: z.boolean(),
+  role: z.enum(['primary', 'secondary', 'subject', 'target']).optional(),
+  requestedId: z.string().min(1).max(120).optional(),
+  allowCreate: z.boolean().optional(),
+  options: z.array(z.string().max(200)).max(8).optional(),
+}).strict();
 const structuredFinalSchema = z.object({
   answer: z.string().min(1).max(20_000),
   keyFactors: z.array(z.object({
@@ -41,6 +51,7 @@ const decisionSchema = z.discriminatedUnion('kind', [
       prompt: z.string().min(1).max(2_000),
       options: z.array(z.string().max(200)).max(8).optional(),
       fields: z.array(z.record(z.string(), z.unknown())).max(3).optional(),
+      requirements: z.array(interactionRequirementSchema).max(4).optional(),
       purpose: z.string().max(120).optional(),
     }),
   }),

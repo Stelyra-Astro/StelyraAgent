@@ -24,6 +24,18 @@ class IntegrationProvider implements ModelProvider {
       kind: 'final',
       text: 'The supplied local transit evidence is sufficient for this Phase 1 integration run.',
       title: 'Transit Integration',
+      structured: {
+        answer: 'The supplied local transit evidence is sufficient for this Phase 1 integration run.',
+        keyFactors: [{
+          title: 'Transit evidence',
+          summary: 'The local chart result is available for interpretation.',
+          supportingEvidenceRefs: ['ev_phase1'],
+        }],
+        timingWindows: [],
+        chartRefs: ['asset_1'],
+        limitations: [],
+        followUps: [],
+      },
     },
   ];
 
@@ -77,7 +89,7 @@ test('account -> IAP -> reserved run -> local action -> final -> ACK preserves m
   const action = runService.getRun('phase1_run').pendingAction!;
   runService.submitAction('phase1_run', action.id, {
     chart_asset_ids: ['asset_1'],
-    facts: [{ source_chart: 'you.transit', fact_type: 'activation' }],
+    facts: [{ id: 'ev_phase1', source_chart: 'you.transit', fact_type: 'activation' }],
   });
   const completed = await agent.advance('phase1_run');
   assert.equal(completed.status, 'completed');

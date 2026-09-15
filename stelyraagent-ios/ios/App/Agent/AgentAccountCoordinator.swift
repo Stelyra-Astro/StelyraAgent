@@ -62,7 +62,11 @@ final class AgentAccountCoordinator: ObservableObject {
             await refreshAccountData()
         } catch {
             pendingNonceHash = nil
-            errorMessage = error.localizedDescription
+            if let authorizationError = error as? ASAuthorizationError, authorizationError.code == .unknown {
+                errorMessage = "Sign in with Apple could not start (AuthorizationError 1000). Verify that the Stelyra Agent bundle ID is registered separately and has the Sign in with Apple capability enabled, then rebuild with a matching provisioning profile."
+            } else {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 

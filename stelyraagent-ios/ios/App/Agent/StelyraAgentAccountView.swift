@@ -5,6 +5,8 @@ import UIKit
 struct StelyraAgentAccountView: View {
     @ObservedObject var account: AgentAccountCoordinator
     @ObservedObject var storeKit: AgentStoreKitCoordinator
+    @ObservedObject var revenueCat: AgentRevenueCatCoordinator
+    let openCredits: () -> Void
     let onResetLocalData: () -> Void
     let onDeleteLocalData: () -> Void
 
@@ -32,21 +34,20 @@ struct StelyraAgentAccountView: View {
                 }
 
                 Section("Purchases") {
-                    Button("Buy Credits") { buyCredits() }
-                        .disabled(!account.isSignedIn || configuredCreditsProductID == nil)
+                    Button("Buy Credits") { openCredits() }
+                        .disabled(!account.isSignedIn || hasPendingPurchase)
                     NavigationLink("Purchase History") {
                         AgentPurchaseHistoryView(purchases: account.purchaseHistory)
                     }
                     LabeledContent("Subscription", value: subscriptionLabel)
                     Button("Manage Subscription") { openSubscriptions() }
-                    Button("Restore / Reconcile Purchases") {
-                        Task {
-                            await storeKit.reconcileUnfinished()
-                            await account.refreshCredits()
-                        }
+                    if account.isSignedIn && !revenueCat.isConfigured {
+                        Text(revenueCat.lastError ?? "RevenueCat Credits purchasing is not configured.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     }
                     if hasPendingPurchase {
-                        Text("You have a purchase still pending with Apple. Resetting or deleting your account won't cancel the App Store transaction. If Apple completes it later, it may require support to resolve.")
+                        Text("An Apple purchase is awaiting completion or secure delivery. New purchases are paused until it is resolved. This app cannot cancel an Apple transaction; Apple controls its final state.")
                             .font(.footnote)
                             .foregroundStyle(.orange)
                     }
@@ -87,7 +88,7 @@ struct StelyraAgentAccountView: View {
     private var resetWarning: String {
         var value = "Remaining Credits will not be recoverable after reset. A new account generation, wallet and appAccountToken will be created."
         if hasPendingPurchase {
-            value += " You have a purchase still pending with Apple. Resetting your account won't cancel the App Store transaction."
+            value += " An Apple purchase is awaiting completion or secure delivery. Resetting the account cannot cancel that App Store transaction."
         }
         return value
     }
@@ -95,7 +96,7 @@ struct StelyraAgentAccountView: View {
     private var deleteWarning: String {
         var value = "Remaining Credits will not be recoverable after account deletion. Your server account and local authentication will be removed."
         if hasPendingPurchase {
-            value += " You have a purchase still pending with Apple. Deleting your account won't cancel the App Store transaction."
+            value += " An Apple purchase is awaiting completion or secure delivery. Deleting the account cannot cancel that App Store transaction."
         }
         return value
     }
@@ -108,26 +109,6 @@ struct StelyraAgentAccountView: View {
         case "active": return "Active"
         case "expired": return "Expired"
         default: return status.replacingOccurrences(of: "_", with: " ").capitalized
-        }
-    }
-
-    private var configuredCreditsProductID: String? {
-        guard let value = Bundle.main.object(forInfoDictionaryKey: "STELYRAAGENT_CREDITS_PRODUCT_ID") as? String,
-              !value.isEmpty else { return nil }
-        return value
-    }
-
-    private func buyCredits() {
-        guard let productID = configuredCreditsProductID,
-              let token = account.appAccountToken else { return }
-        Task {
-            do {
-                try await account.ensureFreshSession()
-                try await storeKit.purchase(productID: productID, appAccountToken: token)
-                await account.refreshCredits()
-            } catch {
-                // The coordinator surfaces persistent StoreKit/runtime errors; a cancelled purchase is intentionally silent.
-            }
         }
     }
 
