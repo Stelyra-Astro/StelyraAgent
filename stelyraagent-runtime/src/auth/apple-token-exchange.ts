@@ -26,7 +26,15 @@ export class AppleTokenExchange {
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body,
     });
-    if (!response.ok) throw new Error(`Apple token exchange failed: ${response.status}`);
+    if (!response.ok) {
+      // Apple's OAuth error code is safe to log; never include the response body,
+      // authorization code, client secret, or refresh token in diagnostics.
+      const failure = await response.json().catch(() => null) as { error?: unknown } | null;
+      const code = typeof failure?.error === 'string' && /^[a-z_]+$/.test(failure.error)
+        ? failure.error
+        : 'unknown';
+      throw new Error(`Apple token exchange failed: ${response.status} (${code})`);
+    }
     const data = await response.json() as { refresh_token?: string };
     return { refreshToken: data.refresh_token ?? null };
   }
