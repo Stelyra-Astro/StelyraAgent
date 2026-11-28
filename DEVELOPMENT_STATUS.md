@@ -134,7 +134,7 @@ No new product architecture phase is required before these integration checks.
 
 ## 2026-11-28 待办：访客与本地账号数据隔离
 
-- [ ] 按用户确认的产品规则，访客不显示历史聊天或资料，也不能新增内容；不同登录账号的本地聊天和资料必须隔离。现有无账号标记的本地数据需要确定归属/迁移方式后再实施，避免误归给下一位登录者。本次主页改版未完成这项隔离。
+- [ ] 退出 Apple 登录后，立即隐藏本机历史聊天、资料及其衍生内容；本地文件继续保留，不因退出而删除。重新登录后，只自动显示归属该 Apple 账号的本机记录和资料；访客不能查看或新增这些内容。切换到不同 Apple 账号时不得显示前一个账号的数据。现有无账号标记的本地数据需先设计安全归属/迁移方式，避免误归属。用户确认此项暂列待办，当前行为尚未实现，不得在隐私说明中声称已完成账号隔离。
 
 ## 2026-11-28 输出长度与 History 检查点修复
 
@@ -159,5 +159,5 @@ No new product architecture phase is required before these integration checks.
 - iOS 请求和 Runtime 归一化均固定英文回复。NAS 最终 Runtime 镜像 `stelyraagent/runtime:english-v2-20261128` 已按热修复手册部署并 healthy；部署前数据库一致性备份保存在 NAS 的 Runtime 数据卷中，重建后账号、钱包、Run 和 Credits 账本表仍可读。`as.xiaoguiwk.top/health` 经 HTTPS 返回 200，公开配置为 Prompt Policy 6；`sa.xiaoguiwk.top` 仍待 Cloudflare 配置。双域名指向同一 NAS，不提供物理冗余。
 - Release 项目设为 1.0 (1)，Debug/Release 主 API 地址为 `sa.xiaoguiwk.top`，备用 `as.xiaoguiwk.top`。主地址健康检查 3 秒超时切备用；付费请求不在不确定超时后自动重放，以保护 Credits 幂等性。
 - App Store 文字、审核备注、隐私填写草稿与两张非截图的标题/搜索素材见 `docs/APP_STORE_1_0_BUILD_1.md`、`assets/app-store/`。Privacy/Terms 已按本地数据与当前服务商改写，GitHub Pages 部署成功，两个公开页面均显示 2026-11-28 版本。公开源码许可与 Settings 入口已添加。
-- **正式发布阻塞**：NAS 仍为 `NODE_ENV=development`，生产必需的 Apple client secret、数据加密密钥、Apple 根证书路径与 App Store numeric Apple ID 尚未配置。Apple Root CA G2/G3 证书文件已放入 NAS Runtime secrets 目录并校验 SHA-256，但尚未启用。RevenueCat Offering / Sandbox 购买、Apple 登录、完整 Agent Run 与访客本地数据隔离尚需按发布要求验证或完成；不能仅凭编译/健康检查宣称 1.0 可提交审核。按用户此前要求，本轮不运行功能测试。
+- **正式发布阻塞**：2026-11-28 再次读取运行中的 NAS 容器，状态为 running/healthy，但 `NODE_ENV=development`，`APPLE_CLIENT_SECRET`、`DATA_ENCRYPTION_KEY`、`APPLE_ROOT_CA_PATHS`、`APP_STORE_APP_APPLE_ID` 均未设置。Apple Root CA G2/G3 证书文件已放入 NAS Runtime secrets 目录并校验 SHA-256，但尚未启用。RevenueCat Offering / Sandbox 购买、Apple 登录与完整 Agent Run 尚需按发布要求验证；退出登录隐藏本地数据与账号归属按用户最新决定暂列待办，当前未实现，发布前隐私披露需如实反映。不能仅凭编译/健康检查宣称 1.0 可提交审核。按用户此前要求，本轮不运行功能测试。
 - 最新 iOS Debug 版已在连接的 iPhone 12 mini 安装；generic iOS Release 配置也编译通过，Info.plist 显示 1.0 (1) 与 `sa`/`as` 地址。但当前 Release 仅使用 Apple Development 签名，尚不是 App Store 分发归档。
