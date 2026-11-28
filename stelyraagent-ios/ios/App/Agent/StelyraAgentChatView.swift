@@ -44,8 +44,6 @@ struct StelyraAgentChatView: View {
         case account
         case credits
         case settings
-        case privacy
-        case legal
         case support
         var id: String { rawValue }
     }
@@ -769,26 +767,6 @@ struct StelyraAgentChatView: View {
             AgentCreditsSummaryView(account: account, revenueCat: revenueCat) { selectedDestination(.account) }
         case .settings:
             StelyraAgentSettingsView(model: model, availableModels: availableModels, selectedModelID: $selectedModelID)
-        case .privacy:
-            StelyraAgentInfoView(title: "Privacy", symbol: "hand.raised", paragraphs: [
-                "Profiles, conversations, chart assets and long-term memory stay on this iPhone by default.",
-                "Only the active question and the astrology evidence required for an AI analysis are sent through the Stelyra Agent Runtime."
-            ], showsLegalLinks: true)
-        case .legal:
-            NavigationStack {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        Image(systemName: "doc.text").font(.largeTitle).foregroundStyle(AppTheme.violet)
-                        Text("Stelyra Agent provides astrology-based interpretation for reflection and entertainment. It is not medical, legal or financial advice.")
-                            .foregroundStyle(AppTheme.text)
-                        StelyraAgentLegalLinksView()
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(20)
-                }
-                .background(ScreenBackground())
-                .navigationTitle("Legal")
-            }
         case .support:
             StelyraAgentInfoView(title: "Support", symbol: "questionmark.circle", paragraphs: [
                 "If an analysis or purchase fails, keep the conversation and transaction available and contact support with the time of the issue.",
@@ -1316,8 +1294,6 @@ private struct AgentMoreMenuView: View {
             row("Credits", credits.map { "\($0) remaining" }, "sparkle", .credits)
             Divider().padding(.vertical, 5)
             row("Settings", nil, "gearshape", .settings)
-            row("Privacy", nil, "hand.raised", .privacy)
-            row("Legal", nil, "doc.text", .legal)
             row("Support", nil, "questionmark.circle", .support)
         }
         .padding(.horizontal, 12)

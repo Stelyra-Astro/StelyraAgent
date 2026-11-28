@@ -331,8 +331,8 @@ struct StelyraAgentSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                if !availableModels.isEmpty {
-                    Section("AI model") {
+                Section("AI") {
+                    if !availableModels.isEmpty {
                         Picker("Model", selection: Binding(
                             get: { selectedModelID ?? availableModels.first?.id ?? "" },
                             set: { selectedModelID = $0 }
@@ -342,14 +342,6 @@ struct StelyraAgentSettingsView: View {
                             }
                         }
                     }
-                }
-                Picker("Appearance", selection: $model.appearance) {
-                    ForEach(AppAppearance.allCases) { Text($0.title(language: model.language)).tag($0) }
-                }
-                Picker("Text size", selection: $model.fontSize) {
-                    ForEach(AppFontSize.allCases) { Text($0.title(language: model.language)).tag($0) }
-                }
-                Section("AI Analysis") {
                     Toggle("Allow AI analysis", isOn: Binding(
                         get: { model.aiConsentGranted },
                         set: { enabled in
@@ -362,10 +354,22 @@ struct StelyraAgentSettingsView: View {
                         .font(.footnote)
                         .foregroundStyle(AppTheme.muted)
                 }
-                Section("Privacy") {
+                Section("Display") {
+                    Picker("Appearance", selection: $model.appearance) {
+                        ForEach(AppAppearance.allCases) { Text($0.title(language: model.language)).tag($0) }
+                    }
+                    Picker("Text size", selection: $model.fontSize) {
+                        ForEach(AppFontSize.allCases) { Text($0.title(language: model.language)).tag($0) }
+                    }
+                }
+                Section("Privacy & terms") {
                     Text("Conversations, profiles, charts, and saved analyses stay on this iPhone. Sign in with Apple manages your account and Credits, not chat sync. Deleting the app deletes this local history.")
                         .font(.footnote)
                         .foregroundStyle(AppTheme.muted)
+                    Link("Privacy Policy", destination: StelyraAgentLegalLinks.privacy)
+                        .accessibilityIdentifier("agent.settings.privacy-policy")
+                    Link("Terms of Use", destination: StelyraAgentLegalLinks.eula)
+                        .accessibilityIdentifier("agent.settings.terms-of-use")
                 }
                 Section("Open source") {
                     Link("Source code and licenses", destination: URL(string: "https://github.com/Stelyra-Astro/StelyraAgent")!)
@@ -392,7 +396,6 @@ struct StelyraAgentInfoView: View {
     let title: String
     let symbol: String
     let paragraphs: [String]
-    var showsLegalLinks = false
     var supportEmail: String?
 
     var body: some View {
@@ -406,9 +409,6 @@ struct StelyraAgentInfoView: View {
                         Link(supportEmail, destination: destination)
                             .font(.body.weight(.semibold))
                             .accessibilityIdentifier("agent.support.email")
-                    }
-                    if showsLegalLinks {
-                        StelyraAgentLegalLinksView()
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -438,8 +438,8 @@ struct StelyraAgentLegalLinksView: View {
             HStack(spacing: 16) {
                 Link("Privacy Policy", destination: StelyraAgentLegalLinks.privacy)
                     .accessibilityIdentifier("agent.legal.privacy")
-                Link("License Agreement (Apple EULA)", destination: StelyraAgentLegalLinks.eula)
-                    .accessibilityIdentifier("agent.legal.eula")
+                Link("Terms of Use", destination: StelyraAgentLegalLinks.eula)
+                    .accessibilityIdentifier("agent.legal.terms")
             }
             .font(.footnote.weight(.semibold))
         }

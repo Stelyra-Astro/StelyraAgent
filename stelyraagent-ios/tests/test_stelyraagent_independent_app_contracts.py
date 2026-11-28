@@ -92,9 +92,9 @@ def test_composer_uses_dynamic_height_with_button_aligned_bounds():
     assert "AgentGrowingTextView(text: $input, isFocused: $isMessageFieldFocused)" in composer
     assert "sizeThatFits" in chat
     assert "if text.isEmpty" in chat
-    assert "maximumNumberOfLines = 5" in chat
+    assert "maximumNumberOfLines = 50" in chat
     assert "minHeight: 40" in composer
-    assert "private let maxHeight: CGFloat = 92" in chat
+    assert "private let maxHeight: CGFloat = 160" in chat
     assert ".padding(.vertical, 8)" not in composer
 
 
@@ -103,8 +103,8 @@ def test_composer_starts_at_one_line_and_caps_only_wrapped_text():
     composer = chat.split("private var composer", 1)[1].split("@ViewBuilder", 1)[0]
     assert "if input.isEmpty" in composer
     assert "minHeight: 40" in composer
-    assert "private let maxHeight: CGFloat = 92" in chat
-    assert "maximumNumberOfLines = 5" in chat
+    assert "private let maxHeight: CGFloat = 160" in chat
+    assert "maximumNumberOfLines = 50" in chat
 
 
 def test_dark_chat_distinguishes_user_and_agent_messages_with_labels_and_borders():
@@ -188,9 +188,11 @@ def test_plus_button_uses_custom_prototype_sheet_not_native_menu():
 def test_more_menu_destinations_are_real_reachable_views():
     chat = app("Agent/StelyraAgentChatView.swift")
     for destination in [
-        "profile", "profiles", "account", "credits", "settings", "privacy", "legal", "support"
+        "profile", "profiles", "account", "credits", "settings", "support"
     ]:
         assert f"case {destination}" in chat
+    assert 'row("Privacy"' not in chat
+    assert 'row("Legal"' not in chat
     assert "AgentMoreMenuView" in chat
     assert "selectedDestination" in chat
 
@@ -198,12 +200,15 @@ def test_more_menu_destinations_are_real_reachable_views():
 def test_legal_destinations_use_the_published_policy_links_in_one_shared_view():
     chat = app("Agent/StelyraAgentChatView.swift")
     support = app("Agent/StelyraAgentSupportViews.swift")
-    assert "showsLegalLinks: true" in chat
-    assert "StelyraAgentLegalLinksView" in chat
+    assert "StelyraAgentSettingsView" in chat
+    assert 'Link("Privacy Policy", destination: StelyraAgentLegalLinks.privacy)' in support
+    assert 'Link("Terms of Use", destination: StelyraAgentLegalLinks.eula)' in support
     assert 'https://stelyra-astro.github.io/StelyraAgent/privacy/' in support
-    assert 'https://stelyra-astro.github.io/StelyraAgent/terms/' in support
+    assert 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/' in support
     assert 'agent.legal.privacy' in support
-    assert 'agent.legal.eula' in support
+    assert 'agent.legal.terms' in support
+    assert 'agent.settings.privacy-policy' in support
+    assert 'agent.settings.terms-of-use' in support
 
 
 def test_conversation_history_can_switch_create_and_delete_conversations():
@@ -333,11 +338,11 @@ def test_saved_person_creation_does_not_seed_interstellar_sample_profile():
     assert "UserProfile.sample" not in source
 
 
-def test_display_name_is_stelyra_agent():
+def test_home_screen_display_name_is_stelyra():
     project = read("ios/project.yml")
     pbx = read("ios/StelyraAgent.xcodeproj/project.pbxproj")
-    assert 'INFOPLIST_KEY_CFBundleDisplayName: "Stelyra Agent"' in project
-    assert 'INFOPLIST_KEY_CFBundleDisplayName = "Stelyra Agent";' in pbx
+    assert 'INFOPLIST_KEY_CFBundleDisplayName: "Stelyra"' in project
+    assert 'INFOPLIST_KEY_CFBundleDisplayName = Stelyra;' in pbx
 
 
 def test_revenuecat_public_key_is_concentrated_in_ignored_local_xcconfig():

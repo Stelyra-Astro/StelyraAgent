@@ -54,7 +54,7 @@ Required main-surface behavior:
 - top bar contains left-side three-line History control, tappable locally editable conversation title/subtitle, Credits and `•••`; the default brand title is `Stelyra`;
 - History opens a 75%-width left sidebar that pushes the conversation right; right swipe opens it, left swipe closes it; it switches/creates/deletes **local** Conversations. An empty new Conversation is transient until the user sends. Select shows checkboxes; Clear confirms selected or all deletion and keeps the sidebar open. Do not offer per-row swipe deletion;
 - the empty conversation shows one Try asking question drawn randomly from four defaults; its text sends directly and its shuffle control chooses another default. Personalized generation from prior preferences is a separate pending task, not a replay of an old question;
-- `•••` must provide reachable Profile, Profiles, Account, Credits, Settings, Privacy, Legal and Support destinations;
+- `•••` must provide reachable Profile, Profiles, Account, Credits, Settings and Support destinations. Settings contains Privacy Policy and Terms of Use links; Terms of Use points to Apple's standard EULA. The paywall keeps both policy links;
 - `+` opens the custom 2×2 bottom sheet: Charts / Themes / Assets / Profiles;
 - the app interface and model replies are English for every question. Light is the default appearance, and the System / Light / Dark selector remains available. All custom surfaces must use adaptive theme colors;
 - assistant replies render Markdown headings, paragraphs, emphasis, lists and a final follow-up when present; neither sheet drag indicator overlaps its content;

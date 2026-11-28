@@ -35,7 +35,7 @@ Privacy Policy: https://stelyra-astro.github.io/StelyraAgent/privacy/
 
 **Privacy Policy URL:** `https://stelyra-astro.github.io/StelyraAgent/privacy/`
 
-**License Agreement / Terms of Use (Apple Standard EULA):** `https://www.apple.com/legal/internet-services/itunes/dev/stdeula/`
+**Terms of Use (Apple Standard EULA):** `https://www.apple.com/legal/internet-services/itunes/dev/stdeula/`
 
 Keep **License Agreement** set to Apple's standard agreement in App Store Connect; do not submit a custom EULA. If a Terms of Use link is needed in Description, paste the Apple Standard EULA URL above. The separate Stelyra service-terms page is not the app's EULA.
 
@@ -55,7 +55,7 @@ Use actual device captures. Do not fabricate conversation results or account bal
 
 ## App Review notes draft
 
-Stelyra Agent is an iPhone-only astrology conversation app. Sign in with Apple creates a server account solely for authentication, Credits, and Apple purchase delivery. Profiles, conversations, chart assets, and saved analyses are local to the iPhone; there is no cross-device chat sync. Chart facts are calculated locally and the AI interprets bounded selected evidence. The current model provider is DeepSeek. The first AI analysis prompts for explicit consent, also available in Settings. The Privacy Policy and Terms are accessible from the app's More menu.
+Stelyra Agent is an iPhone-only astrology conversation app. Sign in with Apple creates a server account solely for authentication, Credits, and Apple purchase delivery. Profiles, conversations, chart assets, and saved analyses are local to the iPhone; there is no cross-device chat sync. Chart facts are calculated locally and the AI interprets bounded selected evidence. The current model provider is DeepSeek. The first AI analysis prompts for explicit consent, also available in Settings. Privacy Policy and Terms of Use are accessible in Settings and on the Credits paywall; Terms of Use links to Apple's standard EULA.
 
 Please use a test Apple ID and the App Store Sandbox for any purchase flow. The RevenueCat offering presents a consumable Credit pack; Apple's transaction is verified by the Runtime and credited exactly once. A paid Run reserves Credits and commits only after the app saves and acknowledges a valid final result. If you need a test account or review-specific assistance, contact `Stelyra-Astro@proton.me` through App Store Connect. The app does not require a separate username/password.
 
@@ -76,7 +76,7 @@ The in-app AI consent must remain enabled before sending personal content to Dee
 - `https://as.xiaoguiwk.top/health` returns HTTPS 200 and is the default iOS endpoint. `sa.xiaoguiwk.top` is reserved as a future backup endpoint on another server; it is not yet configured and cannot be counted as available redundancy.
 - The NAS Runtime now runs healthy in `NODE_ENV=production` with a client secret signed by the Sign in with Apple key `THZKKRSS94`; the user confirmed a real Apple login. The protected NAS configuration contains the 32-byte encryption key, mounted Apple root certificate paths, numeric App Apple ID `6806758838`, and online StoreKit checks. Keep secrets only in protected NAS configuration. StoreKit remains in `Sandbox` for pre-release validation and must switch to `Production` before App Store availability.
 - Release build is 1.0 (1), Bundle ID `com.xiaoguiwk.stelyraagent`, matching Sign in with Apple, App Store product, RevenueCat offering, and Runtime Apple verification settings.
-- The current local Release build uses an Apple Development provisioning profile. Prepare an App Store distribution archive and upload/sign it from the user's Apple Developer account during submission.
+- The final Release archive was built for iPhone `arm64` with Bundle ID `com.xiaoguiwk.stelyraagent` and version `1.0 (1)`. Export with App Store distribution signing and upload to App Store Connect before submission.
 - The Privacy Policy and Terms URLs above show the 2026-11-28 local-data version after the GitHub Pages update.
 - Confirm real Sign in with Apple, RevenueCat Offering, Sandbox purchase, credit delivery, account reset/delete, and one full Agent Run on a release-distribution build. These require user/device testing; compiling alone does not satisfy them.
 - User captures and uploads App Store screenshots and completes App Store Connect review fields. No submission action is performed by this repository change.
