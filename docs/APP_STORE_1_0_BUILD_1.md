@@ -53,11 +53,21 @@ Keep **License Agreement** set to Apple's standard agreement in App Store Connec
 
 Use actual device captures. Do not fabricate conversation results or account balances in App Store screenshots.
 
-## App Review notes draft
+## App Review notes — reference copy
 
-Stelyra Agent is an iPhone-only astrology conversation app. Sign in with Apple creates a server account solely for authentication, Credits, and Apple purchase delivery. Profiles, conversations, chart assets, and saved analyses are local to the iPhone; there is no cross-device chat sync. Chart facts are calculated locally and the AI interprets bounded selected evidence. The current model provider is DeepSeek. The first AI analysis prompts for explicit consent, also available in Settings. Privacy Policy and Terms of Use are accessible in Settings and on the Credits paywall; Terms of Use links to Apple's standard EULA.
+The version 1.0 App Store Connect review notes retain the earlier testing instructions and include the [Guideline 4.3 differentiator addendum](APP_REVIEW_4_3_ADDENDUM.txt). The addendum was saved through the App Store Connect API and read back successfully. The following is a consolidated reference copy.
 
-Please use a test Apple ID and the App Store Sandbox for any purchase flow. The RevenueCat offering presents a consumable Credit pack; Apple's transaction is verified by the Runtime and credited exactly once. A paid Run reserves Credits and commits only after the app saves and acknowledges a valid final result. If you need a test account or review-specific assistance, contact `Stelyra-Astro@proton.me` through App Store Connect. The app does not require a separate username/password.
+```text
+Stelyra: Astrology Agent is a native iPhone astrology conversation app. Its distinctive interaction is an Agent workflow centered on the user's question. The user asks in natural language; the Agent identifies the intent and proposes a bounded analysis plan. The Runtime checks each proposed capability and required input against server policy before authorizing a tool request. The iPhone then calculates chart facts locally. The Agent receives selected, validated chart evidence and interprets it in a response specific to that question. AI does not calculate planetary positions or invent missing chart data.
+
+This is an iterative conversation: the Agent can ask for a missing date or birth detail, request authorized natal, transit, progression, return, or relationship chart calculations as relevant, and use the resulting chart references in later turns. Users may add a chart, theme, or person as draft context, inspect chart assets, and return to separate local conversation histories. The experience is designed for question answering and follow-up exploration, with tool use driven by the user's intent and deterministic authorization.
+
+Suggested review path: Sign in with Apple, create a personal profile with a birth date, time, and place, then ask “What is my Moon sign?” Follow up in the same conversation with a question about a current life theme. Use the + button to add Charts or Themes as context, inspect the chart references in a response, and open the History sidebar to switch conversations. Sign in with Apple is the only account method; there is no separate app username or password.
+
+Profiles, conversation history, and chart assets are saved on the iPhone. The server manages authentication, temporary Agent runs, and Credits. The first AI analysis asks for explicit consent before selected question/context/evidence is sent to the current AI provider, DeepSeek. Privacy Policy and Terms of Use are in Settings and on the Credits paywall; Terms of Use opens Apple's standard EULA.
+
+For the 10 Credits consumable, use the App Store Sandbox. Open Credits from the top bar or More menu, purchase the pack, and check that the balance updates. Apple transaction verification and the Credits ledger run on the server. For review assistance, contact Stelyra-Astro@proton.me through App Store Connect.
+```
 
 ## In-app purchase review notes — 10 Credits consumable
 
@@ -76,7 +86,7 @@ The in-app AI consent must remain enabled before sending personal content to Dee
 - `https://as.xiaoguiwk.top/health` returns HTTPS 200 and is the default iOS endpoint. `sa.xiaoguiwk.top` is reserved as a future backup endpoint on another server; it is not yet configured and cannot be counted as available redundancy.
 - The NAS Runtime now runs healthy in `NODE_ENV=production` with a client secret signed by the Sign in with Apple key `THZKKRSS94`; the user confirmed a real Apple login. The protected NAS configuration contains the 32-byte encryption key, mounted Apple root certificate paths, numeric App Apple ID `6806758838`, and online StoreKit checks. Keep secrets only in protected NAS configuration. StoreKit remains in `Sandbox` for pre-release validation and must switch to `Production` before App Store availability.
 - Release build is 1.0 (1), Bundle ID `com.xiaoguiwk.stelyraagent`, matching Sign in with Apple, App Store product, RevenueCat offering, and Runtime Apple verification settings.
-- The final Release archive was built for iPhone `arm64` with Bundle ID `com.xiaoguiwk.stelyraagent` and version `1.0 (1)`. App Store distribution export and upload succeeded on November 29, 2026 at 00:01 CST. Wait for App Store Connect processing to finish before selecting the build for review.
+- The final Release archive was built for iPhone `arm64` with Bundle ID `com.xiaoguiwk.stelyraagent` and version `1.0 (1)`. App Store distribution export and upload succeeded on November 29, 2026 at 00:01 CST. App Store Connect API subsequently reported build 1 as `VALID`.
 - The Privacy Policy and Terms URLs above show the 2026-11-28 local-data version after the GitHub Pages update.
 - Confirm real Sign in with Apple, RevenueCat Offering, Sandbox purchase, credit delivery, account reset/delete, and one full Agent Run on a release-distribution build. These require user/device testing; compiling alone does not satisfy them.
 - User captures and uploads App Store screenshots and completes App Store Connect review fields. No submission action is performed by this repository change.

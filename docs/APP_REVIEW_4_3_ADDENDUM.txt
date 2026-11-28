@@ -1,0 +1,9 @@
+Regarding Guideline 4.3(b), Stelyra: Astrology Agent is designed around five problems in conventional chart and report workflows:
+
+1. Chart reliability: AstroCore calculates chart facts on the iPhone; AI cannot invent planetary positions, aspects, or timing data.
+2. Complex relationships: the Agent can propose bounded natal, transit, progression, return, or relationship chart work and interpret the selected, validated evidence together.
+3. Conversation continuity: questions, follow-ups, chart references, and bounded context remain in a local conversation, with separate on-device History for different topics.
+4. Task execution: a natural-language question drives an Agent plan and tool requests; the Runtime checks every proposed capability and required input before authorizing local calculations.
+5. Verifiable basis: responses are grounded in calculated chart evidence and include chart references that users can inspect.
+
+This is an interactive Agent plan, authorized chart calculation, and evidence-backed response cycle. The Agent can request missing details and continue across turns. Users can add Charts, Themes, or people as draft context using +. Suggested review path: Sign in with Apple, create a birth profile in Me, ask "What is my Moon sign?", ask a related follow-up, add a Chart or Theme using +, and open History to switch conversations.
