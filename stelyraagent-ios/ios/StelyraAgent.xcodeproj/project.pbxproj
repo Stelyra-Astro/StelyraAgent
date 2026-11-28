@@ -33,12 +33,14 @@
 		70132F53C7114EB6D645FA19 /* AstroTerms-zh-Hans.json in Resources */ = {isa = PBXBuildFile; fileRef = E4619F4DE1C22748C0013474 /* AstroTerms-zh-Hans.json */; };
 		713C4568E5C6710FD7783FE8 /* AstroTerms-fr.json in Resources */ = {isa = PBXBuildFile; fileRef = 76FC6D80CFD2C387A3DAB899 /* AstroTerms-fr.json */; };
 		71ED2E4B7CEF0B5C9003FC06 /* StelyraAgentModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75C0664D65751D03D15A23CF /* StelyraAgentModels.swift */; };
+		77DBF1831C8BB9AAE362DBE4 /* MarkdownUI in Frameworks */ = {isa = PBXBuildFile; productRef = E60A056D418E704BCF7E28D1 /* MarkdownUI */; };
 		7B39AF16A50C99B0756C7B29 /* StelyraAgentChartFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A2075D703D3646EAF2FD772 /* StelyraAgentChartFormatting.swift */; };
 		89CFB438EB29439CFDAD0A90 /* AstroTerms-it.json in Resources */ = {isa = PBXBuildFile; fileRef = 05E012AD938FB8DCC22F2548 /* AstroTerms-it.json */; };
 		8A42B0A24E4CAD8FBA2ED013 /* AgentCredentialStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C05B66D4BBB0C947110F4883 /* AgentCredentialStore.swift */; };
 		8FED1B3E1A9519AD88AE367F /* AgentTechniquePlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFF4D267A84391FB45DAEBB6 /* AgentTechniquePlanner.swift */; };
 		92DCCA5AF567B849437005B6 /* StelyraAgentChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02DAF74F47529123E499161A /* StelyraAgentChatView.swift */; };
 		94AD62541BC3576F600D25DD /* AstroTerms-de.json in Resources */ = {isa = PBXBuildFile; fileRef = F4E2A9EB36962A8E85F7D0A8 /* AstroTerms-de.json */; };
+		9638DC669A30ADA4699D1014 /* AgentSuggestionPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A949950524676DC036B15DF2 /* AgentSuggestionPicker.swift */; };
 		98E9F6EB832949383A5A5D4B /* StelyraAgentCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0331C2C426772E28ACCDED42 /* StelyraAgentCrypto.swift */; };
 		9ACBC8AE28D03714692CC41B /* StelyraAgentApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38198F8887C634E350DF6678 /* StelyraAgentApp.swift */; };
 		9E297DFF84AA927014F6EBAD /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E66635D61702ADC89B61A78F /* Localizable.xcstrings */; };
@@ -126,6 +128,7 @@
 		9D63D49850FE7F2F3E5B69F8 /* AstroTerms-tr.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "AstroTerms-tr.json"; sourceTree = "<group>"; };
 		9DB2C40D38C7763F67C253F1 /* LICENSE */ = {isa = PBXFileReference; path = LICENSE; sourceTree = "<group>"; };
 		A1D84E959A7D85D17ADF5381 /* StelyraAgentLocalModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StelyraAgentLocalModel.swift; sourceTree = "<group>"; };
+		A949950524676DC036B15DF2 /* AgentSuggestionPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentSuggestionPicker.swift; sourceTree = "<group>"; };
 		BA9FEF51A7EF26A8D656328D /* ephe */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ephe; path = ../vendor/swisseph/ephe; sourceTree = SOURCE_ROOT; };
 		C05B66D4BBB0C947110F4883 /* AgentCredentialStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentCredentialStore.swift; sourceTree = "<group>"; };
 		C162BF62CFFBA146E72623FD /* StelyraAgentAccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StelyraAgentAccountView.swift; sourceTree = "<group>"; };
@@ -158,6 +161,7 @@
 				A5118E1E300C68911B1EF8A6 /* AstroCore in Frameworks */,
 				1F157001F546FF31A8B6E253 /* RevenueCat in Frameworks */,
 				29E7A56509E1D15AEF221654 /* RevenueCatUI in Frameworks */,
+				77DBF1831C8BB9AAE362DBE4 /* MarkdownUI in Frameworks */,
 				215211FB8169E45833049535 /* libsqlite3.tbd in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -282,6 +286,7 @@
 				441446BA12B39EA4F98A3841 /* AgentRevenueCatPaywallView.swift */,
 				167F9E71FA9E07BD60B6A164 /* AgentRunCoordinator.swift */,
 				4356EEB81145F00A136F3A8E /* AgentStoreKitCoordinator.swift */,
+				A949950524676DC036B15DF2 /* AgentSuggestionPicker.swift */,
 				FFF4D267A84391FB45DAEBB6 /* AgentTechniquePlanner.swift */,
 				C1B8ADC875A845A6129E7458 /* AgentThemeCatalog.swift */,
 				C162BF62CFFBA146E72623FD /* StelyraAgentAccountView.swift */,
@@ -419,6 +424,7 @@
 				A4AC4A75E749C50EF7AF5CB5 /* AstroCore */,
 				B2E932D72FF6EFFF2F804805 /* RevenueCat */,
 				C6EE7878B129108F6E66A056 /* RevenueCatUI */,
+				E60A056D418E704BCF7E28D1 /* MarkdownUI */,
 			);
 			productName = StelyraAgent;
 			productReference = 8A9BA65506EC06A834402887 /* StelyraAgent.app */;
@@ -459,6 +465,7 @@
 			mainGroup = B13A9AD89B1053342AF0F4CB;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				0FB3BBCEBD46FE9832A6FFF9 /* XCRemoteSwiftPackageReference "swift-markdown-ui" */,
 				01871333D42C035B388DDB94 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
 				80707037D142831BC27E9856 /* XCLocalSwiftPackageReference "Packages/AstroCore" */,
 			);
@@ -534,6 +541,7 @@
 				253406FCA99F62182354D9A2 /* AgentRevenueCatPaywallView.swift in Sources */,
 				A4C56501A2A7D45D4E9A403C /* AgentRunCoordinator.swift in Sources */,
 				3BB23BC789814DF2F4E349BA /* AgentStoreKitCoordinator.swift in Sources */,
+				9638DC669A30ADA4699D1014 /* AgentSuggestionPicker.swift in Sources */,
 				8FED1B3E1A9519AD88AE367F /* AgentTechniquePlanner.swift in Sources */,
 				5D199CE3953E142845EE9BC8 /* AgentThemeCatalog.swift in Sources */,
 				EAAC4DDF6653D502FC116C31 /* AppRelationshipChartCalculationService.swift in Sources */,
@@ -642,7 +650,7 @@
 				CODE_SIGN_ENTITLEMENTS = App/StelyraAgent.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 17;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = KCC8FFFAA5;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = App/Info.plist;
@@ -653,6 +661,7 @@
 				INFOPLIST_KEY_REVENUECAT_PUBLIC_SDK_KEY = "$(REVENUECAT_PUBLIC_SDK_KEY)";
 				INFOPLIST_KEY_STELYRAAGENT_CREDITS_PRODUCT_ID = "$(STELYRAAGENT_CREDITS_PRODUCT_ID)";
 				INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BASE_URL = "$(STELYRAAGENT_RUNTIME_BASE_URL)";
+				INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BACKUP_URL = "$(STELYRAAGENT_RUNTIME_BACKUP_URL)";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -664,7 +673,8 @@
 				PRODUCT_NAME = StelyraAgent;
 				SDKROOT = iphoneos;
 				STELYRAAGENT_CREDITS_PRODUCT_ID = com.xiaoguiwk.stelyraagent.credits10;
-				STELYRAAGENT_RUNTIME_BASE_URL = "https://stelyraagent.example.invalid";
+				STELYRAAGENT_RUNTIME_BASE_URL = "https://sa.xiaoguiwk.top";
+				STELYRAAGENT_RUNTIME_BACKUP_URL = "https://as.xiaoguiwk.top";
 				SUPPORTS_MACCATALYST = NO;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -799,7 +809,7 @@
 				CODE_SIGN_ENTITLEMENTS = App/StelyraAgent.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 17;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = KCC8FFFAA5;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = App/Info.plist;
@@ -810,6 +820,7 @@
 				INFOPLIST_KEY_REVENUECAT_PUBLIC_SDK_KEY = "$(REVENUECAT_PUBLIC_SDK_KEY)";
 				INFOPLIST_KEY_STELYRAAGENT_CREDITS_PRODUCT_ID = "$(STELYRAAGENT_CREDITS_PRODUCT_ID)";
 				INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BASE_URL = "$(STELYRAAGENT_RUNTIME_BASE_URL)";
+				INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BACKUP_URL = "$(STELYRAAGENT_RUNTIME_BACKUP_URL)";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -821,7 +832,8 @@
 				PRODUCT_NAME = StelyraAgent;
 				SDKROOT = iphoneos;
 				STELYRAAGENT_CREDITS_PRODUCT_ID = com.xiaoguiwk.stelyraagent.credits10;
-				STELYRAAGENT_RUNTIME_BASE_URL = "http://192.168.0.103:8787";
+				STELYRAAGENT_RUNTIME_BASE_URL = "https://sa.xiaoguiwk.top";
+				STELYRAAGENT_RUNTIME_BACKUP_URL = "https://as.xiaoguiwk.top";
 				SUPPORTS_MACCATALYST = NO;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -903,6 +915,14 @@
 				minimumVersion = 5.16.0;
 			};
 		};
+		0FB3BBCEBD46FE9832A6FFF9 /* XCRemoteSwiftPackageReference "swift-markdown-ui" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/gonzalezreal/swift-markdown-ui.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.2;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -923,6 +943,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 01871333D42C035B388DDB94 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
 			productName = RevenueCatUI;
+		};
+		E60A056D418E704BCF7E28D1 /* MarkdownUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0FB3BBCEBD46FE9832A6FFF9 /* XCRemoteSwiftPackageReference "swift-markdown-ui" */;
+			productName = MarkdownUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

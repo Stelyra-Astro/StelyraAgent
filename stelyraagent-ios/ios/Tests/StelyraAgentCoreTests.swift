@@ -58,6 +58,86 @@ private actor TestAgentRunClient: AgentRunClient {
 
 @MainActor
 final class StelyraAgentCoreTests: XCTestCase {
+    func testSuggestionPickerHasFourFallbacksAndAChangeCandidate() {
+        let defaults = AgentSuggestionPicker.defaultQuestions(savedPersonName: nil)
+        XCTAssertEqual(defaults.count, 4)
+        XCTAssertEqual(Set(defaults).count, 4)
+        XCTAssertEqual(AgentSuggestionPicker.alternatives(to: defaults[0], in: defaults).count, 3)
+    }
+
+    func testSuggestionPickerUsesSavedPersonOnlyForFourthDefault() {
+        let questions = AgentSuggestionPicker.defaultQuestions(savedPersonName: "Bill")
+        XCTAssertEqual(questions.count, 4)
+        XCTAssertEqual(questions[3], "What should I understand about my relationship with Bill?")
+        XCTAssertEqual(questions[0], "What should I focus on in the next three months?")
+    }
+
+    func testDeletingOneConversationKeepsSharedChartArtifactUntilLastReferenceIsRemoved() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("stelyraagent-clear-chart-\(UUID().uuidString)", isDirectory: true)
+        let first = UUID()
+        let second = UUID()
+        let store = AgentChartAssetStore(directory: directory)
+        for conversationID in [first, second] {
+            _ = store.addLogicalAsset(
+                conversationID: conversationID,
+                semanticFingerprint: "shared-chart",
+                chartKind: "you.natal",
+                subjectRefs: ["primary"],
+                displaySubjects: ["You"],
+                locationSummary: nil,
+                timeSummary: nil,
+                resolution: nil
+            )
+        }
+        let artifact = directory.appendingPathComponent("StelyraAgent/ChartAssets/Artifacts/shared-chart.json")
+        try Data("artifact".utf8).write(to: artifact)
+
+        store.removeConversationAssets(first)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: artifact.path))
+        XCTAssertEqual(store.assets.count, 1)
+        store.removeConversationAssets(second)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: artifact.path))
+        XCTAssertTrue(store.assets.isEmpty)
+    }
+
+    func testDeletingConversationRemovesOnlyItsAnalysisFiles() {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("stelyraagent-clear-analysis-\(UUID().uuidString)", isDirectory: true)
+        let store = AgentAnalysisAssetStore(directory: directory)
+        let first = UUID()
+        let second = UUID()
+        for conversationID in [first, second] {
+            _ = store.save(
+                runtimeRunID: UUID().uuidString,
+                conversationID: conversationID,
+                userQuestion: "Question",
+                analysisPlanJSON: nil,
+                chartAssetRefs: [],
+                keyEvidenceRefs: [],
+                finalAnswer: "Answer"
+            )
+        }
+        store.removeConversationAnalyses(first)
+        XCTAssertTrue(store.analyses(for: first).isEmpty)
+        XCTAssertEqual(store.analyses(for: second).count, 1)
+    }
+
+    func testEmptyNewConversationIsTransientUntilFirstMessage() {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("stelyraagent-empty-chat-\(UUID().uuidString)", isDirectory: true)
+        let store = AgentConversationStore(directory: directory)
+        let first = store.createConversation()
+        let file = directory.appendingPathComponent("StelyraAgent/Conversations/\(first.id.uuidString).json")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+
+        let second = store.createConversation()
+        XCTAssertEqual(store.conversations.map(\.id), [second.id])
+        store.append(.init(kind: .userMessage, text: "A real question"), to: second.id)
+        let secondFile = directory.appendingPathComponent("StelyraAgent/Conversations/\(second.id.uuidString).json")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: secondFile.path))
+    }
+
     func testMarkdownRendererConvertsHeadingsAndEmphasisToReadableText() {
         let rendered = AgentMarkdownRenderer.render("# Report\n\n**Important**")
         let readableText = String(rendered.characters)

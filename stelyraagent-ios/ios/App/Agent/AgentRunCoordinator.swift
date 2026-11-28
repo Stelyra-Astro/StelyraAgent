@@ -27,6 +27,7 @@ final class AgentRunCoordinator: ObservableObject {
     @Published private(set) var errorMessage: String?
 
     var pendingLocalContext: AgentLocalContextSnapshot? { resumeContext?.localContext }
+    var activeConversationID: UUID? { resumeContext?.conversationID }
 
     private let client: AgentRunClient
     private let toolExecutor: AgentAstrologyToolExecutor
@@ -68,6 +69,7 @@ final class AgentRunCoordinator: ObservableObject {
         modelID: String? = nil,
         aiDataConsent: Bool,
         language: AppLanguage,
+        replyLanguageCode: String? = nil,
         chartAssets: [ConversationChartAsset] = []
     ) async {
         guard !question.trimmed.isEmpty else { return }
@@ -113,7 +115,7 @@ final class AgentRunCoordinator: ObservableObject {
                 modelID: modelID,
                 localMemory: localMemory,
                 aiDataConsent: aiDataConsent,
-                language: language.rawValue
+                language: replyLanguageCode ?? language.rawValue
             )
             conversations.setActiveRuntimeCheckpoint(
                 runID: run.runID,
@@ -180,6 +182,31 @@ final class AgentRunCoordinator: ObservableObject {
                 failLocally(error, conversationID: conversationID, language: language)
             }
         }
+    }
+
+    // History may contain a checkpoint from a Run that has already settled on
+    // Runtime. Reconcile only terminal states before allowing local deletion.
+    // A completed Run still goes through local persistence and ACK.
+    func reconcileTerminalCheckpoint(
+        conversationID: UUID,
+        localContext: AgentLocalContextSnapshot,
+        language: AppLanguage
+    ) async throws -> Bool {
+        guard let checkpoint = conversations.activeRuntimeCheckpoint(for: conversationID) else { return true }
+        guard !isWorking else { return false }
+        let run = try await client.getRun(checkpoint.runID)
+        switch run.status {
+        case .acknowledged:
+            analysisStore.markCreditsCommitted(runtimeRunID: run.runID)
+            conversations.clearActiveRuntimeCheckpoint(for: conversationID)
+        case .failed, .cancelled, .expired:
+            conversations.clearActiveRuntimeCheckpoint(for: conversationID)
+        case .completed:
+            await resumePersistedRun(conversationID: conversationID, localContext: localContext, language: language)
+        default:
+            return false
+        }
+        return conversations.activeRuntimeCheckpoint(for: conversationID) == nil
     }
 
     func submitInteraction(
@@ -300,10 +327,12 @@ final class AgentRunCoordinator: ObservableObject {
                         finalAnswer: answer
                     )
                     conversations.addAnalysisRef(analysis.analysisID, to: context.conversationID)
-                    if let title = title(from: run.finalAnswer), !title.trimmed.isEmpty {
-                        conversations.setTitle(title, for: context.conversationID)
-                    } else {
-                        conversations.setFallbackTitle(from: context.question, for: context.conversationID)
+                    if !conversations.hasUserRenamedTitle(for: context.conversationID) {
+                        if let title = title(from: run.finalAnswer), !title.trimmed.isEmpty {
+                            conversations.setTitle(title, for: context.conversationID)
+                        } else {
+                            conversations.setFallbackTitle(from: context.question, for: context.conversationID)
+                        }
                     }
                 }
                 _ = try await client.acknowledge(runID: run.runID)

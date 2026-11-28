@@ -10,9 +10,14 @@ export function formatStructuredFinalAnswer(
   value: StructuredFinalAnswer,
   language = 'en',
   maxCharacters = 12_000,
+  title?: string | null,
 ): string {
   const copy = labels(normalizeOutputLanguage(language));
-  const sections: string[] = [`## ${copy.summary}`, value.answer.trim()];
+  const sections: string[] = [
+    ...(title?.trim() ? [`# ${title.trim()}`] : []),
+    `## ${copy.summary}`,
+    value.answer.trim(),
+  ];
 
   if (value.keyFactors.length > 0) {
     sections.push(`## ${copy.keyFactors}`);
@@ -82,5 +87,5 @@ function labels(language: string): {
   if (language === 'tr') {
     return { summary: 'Özet', keyFactors: 'Temel faktörler', timing: 'Zaman aralıkları', window: 'Aralık', limitations: 'Sınırlar', followUps: 'Sonraki adımlar' };
   }
-  return { summary: 'Summary', keyFactors: 'Key factors', timing: 'Timing windows', window: 'Window', limitations: 'Limitations', followUps: 'Next steps' };
+  return { summary: 'Conclusion', keyFactors: 'Key factors', timing: 'Timing windows', window: 'Window', limitations: 'Limitations', followUps: 'Follow-up' };
 }

@@ -6,44 +6,44 @@
 <title>Stelyra Agent Prototype v3</title>
 <style>
 :root{
-  --bg:#07080d;--panel:#10121a;--panel2:#161923;--line:rgba(255,255,255,.10);
-  --line2:rgba(255,255,255,.055);--text:#f5f2f8;--muted:#97939f;--soft:#c9c4cf;
-  --accent:#c0aeff;--accent2:#7dd7ff;--good:#9ed8b7;--warn:#e8c982;--danger:#e7a3a3;
-  --shadow:0 18px 64px rgba(0,0,0,.38);--r:22px
+  --bg:#ffffff;--panel:#ffffff;--panel2:#f3f4f6;--line:rgba(20,65,105,.14);
+  --line2:rgba(20,65,105,.09);--text:#0e1b2a;--muted:#5e687d;--soft:#324d65;
+  --accent:#1a6eb9;--accent2:#318fc4;--good:#268e66;--warn:#a96a15;--danger:#bd4355;
+  --shadow:0 18px 64px rgba(25,70,110,.14);--r:22px
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:#030408;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif}
+html,body{margin:0;background:#ffffff;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif}
 button,input,textarea{font:inherit}
 button{color:inherit}
 .stage{
   min-height:100vh;padding:20px 12px 42px;
   background:
-    radial-gradient(circle at 48% -10%,rgba(115,83,205,.20),transparent 31rem),
-    radial-gradient(circle at 92% 24%,rgba(67,165,204,.09),transparent 24rem),
-    linear-gradient(180deg,#080910,#05060a)
+    radial-gradient(circle at 48% -10%,rgba(59,139,210,.12),transparent 31rem),
+    radial-gradient(circle at 92% 24%,rgba(67,165,204,.12),transparent 24rem),
+    linear-gradient(180deg,#ffffff,#ffffff)
 }
 .phone{
   width:min(100%,430px);min-height:870px;margin:auto;border-radius:38px;overflow:hidden;
-  position:relative;background:linear-gradient(180deg,rgba(11,12,18,.98),rgba(7,8,13,.99));
-  border:1px solid rgba(255,255,255,.08);box-shadow:var(--shadow)
+  position:relative;background:linear-gradient(180deg,rgba(255,255,255,1),rgba(255,255,255,1));
+  border:1px solid rgba(20,65,105,.12);box-shadow:var(--shadow)
 }
 .status{height:34px;padding:0 23px 7px;display:flex;justify-content:space-between;align-items:end;font-size:12px}
 .status .right{display:flex;gap:6px;align-items:center}
 .dot{width:7px;height:7px;border:1px solid currentColor;border-radius:50%}
 .topbar{
   height:60px;display:flex;align-items:center;gap:10px;padding:0 14px;
-  background:rgba(8,9,14,.80);backdrop-filter:blur(18px);border-bottom:1px solid var(--line2);
+  background:rgba(251,251,251,1);backdrop-filter:blur(18px);border-bottom:1px solid var(--line2);
   position:sticky;top:0;z-index:20
 }
 .titleWrap{min-width:0;flex:1;text-align:center}
-.topTitle{font-size:16px;font-weight:680;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topTitle{font-size:16px;font-weight:680;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .topSub{font-size:10px;color:var(--muted);margin-top:2px}
-.iconBtn{width:38px;height:38px;border:0;border-radius:13px;background:rgba(255,255,255,.055);display:grid;place-items:center;cursor:pointer}
+.iconBtn{width:38px;height:38px;border:0;border-radius:13px;background:#f3f4f6;display:grid;place-items:center;cursor:pointer}
 .creditPill{
-  height:34px;border:1px solid var(--line);border-radius:999px;background:#12141d;
+  height:34px;border:1px solid var(--line);border-radius:999px;background:#ffffff;
   padding:0 10px;display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;white-space:nowrap
 }
-.creditPill .star{color:#f0d690}
+.creditPill .star{color:#ad761e}
 .screen{display:none;min-height:776px}
 .screen.active{display:block}
 .content{padding:16px 14px 118px}
@@ -67,28 +67,41 @@ button{color:inherit}
 .empty p{margin:9px 0 22px;color:var(--muted);font-size:13px;line-height:1.55;max-width:290px}
 .suggestions{width:100%;display:grid;gap:8px}
 .suggestion{
-  text-align:left;border:1px solid var(--line);border-radius:17px;padding:12px 13px;background:rgba(255,255,255,.028);
-  color:#d9d4df;font-size:13px;cursor:pointer
+  text-align:left;border:1px solid var(--line);border-radius:17px;padding:12px 13px;background:rgba(255,255,255,.9);
+  color:#0e1b2a;font-size:13px;cursor:pointer
 }
-.suggestion small{display:block;color:#77737d;font-size:10px;margin-top:3px}
+.suggestion small{display:block;color:#66758a;font-size:10px;margin-top:3px}
+.suggestion{display:flex;align-items:center;gap:8px;padding:0 13px}
+.suggestionText{flex:1;min-height:48px;text-align:left;border:0;background:transparent;cursor:pointer;font-size:13px;padding:10px 0}
+.suggestionShuffle{width:44px;height:44px;border:0;background:transparent;cursor:pointer;font-size:18px}
+#screen-chat{position:relative;z-index:2;background:#ffffff;transition:transform .24s ease}
+.phone.history-open #screen-chat{transform:translateX(75%)}
+.historySidebar{position:absolute;top:34px;bottom:0;left:0;width:75%;z-index:1;background:#f8f8f8;padding:12px 12px;overflow:auto}
+.historySidebar h2{font-size:18px;margin:0 6px 8px}
+.historySidebar button{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--text);padding:14px 10px;border-radius:12px;cursor:pointer}
+.historySidebar button:hover{background:rgba(26,110,185,.08)}
+.historyActions{display:flex;justify-content:space-between;margin:4px 0 10px}
+.historyActions button{width:auto;color:var(--accent);padding:10px}
+.historyActions button:last-child{color:var(--danger)}
+.historyActions button:disabled{opacity:.35;cursor:default}
 
 /* chat */
 .message{margin:10px 0 18px}
-.userBubble{margin-left:58px;background:#202331;border:1px solid rgba(255,255,255,.06);padding:12px 14px;border-radius:18px 18px 5px 18px;font-size:15px;line-height:1.46}
-.agent{font-size:15px;line-height:1.58;color:#e9e6ed}
+.userBubble{margin-left:58px;background:#e6f3fc;border:1px solid rgba(20,65,105,.12);padding:12px 14px;border-radius:18px 18px 5px 18px;font-size:15px;line-height:1.46}
+.agent{font-size:15px;line-height:1.58;color:#0e1b2a}
 .agent p{margin:0 0 11px}
 .contextCard{
-  border:1px solid var(--line);background:#11131b;border-radius:18px;padding:11px 12px;margin:8px 0 15px;
+  border:1px solid var(--line);background:#ffffff;border-radius:18px;padding:11px 12px;margin:8px 0 15px;
   display:flex;align-items:center;gap:10px
 }
-.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#272a38;border:1px solid rgba(255,255,255,.13);font-size:11px;font-weight:700}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#e1f0fa;border:1px solid rgba(20,65,105,.13);font-size:11px;font-weight:700}
 .contextText{flex:1;min-width:0}
 .contextText b{font-size:13px}.contextText span{display:block;color:var(--muted);font-size:10px;margin-top:2px}
-.analysisResult{margin:12px 0 16px;border:1px solid var(--line);background:linear-gradient(180deg,#141620,#10121a);border-radius:20px;overflow:hidden}
+.analysisResult{margin:12px 0 16px;border:1px solid var(--line);background:linear-gradient(180deg,#ffffff,#f4f9fd);border-radius:20px;overflow:hidden}
 .resultHead{padding:14px 14px 10px;display:flex;justify-content:space-between;gap:12px}
 .resultHead strong{font-size:15px}.done{font-size:12px;color:var(--good)}
 .chartStrip{display:flex;gap:9px;overflow:auto;padding:0 14px 14px;scrollbar-width:none}
-.miniChart{flex:0 0 108px;background:#0b0d13;border:1px solid var(--line);border-radius:16px;padding:10px;cursor:pointer}
+.miniChart{flex:0 0 108px;background:#f5faff;border:1px solid var(--line);border-radius:16px;padding:10px;cursor:pointer}
 .miniWheel{height:58px;display:grid;place-items:center;margin-bottom:7px}
 .wheelTiny{width:54px;height:54px;border-radius:50%;border:1px solid #80779a;position:relative;box-shadow:inset 0 0 0 10px rgba(255,255,255,.015)}
 .wheelTiny:before,.wheelTiny:after{content:"";position:absolute;inset:8px;border:1px solid rgba(188,167,255,.28);border-radius:50%}.wheelTiny:after{inset:18px}
@@ -100,61 +113,61 @@ button{color:inherit}
 .composerWrap{position:absolute;left:10px;right:10px;bottom:10px;z-index:21}
 .draftAttachments{display:flex;gap:7px;overflow:auto;padding:0 4px 7px;scrollbar-width:none}
 .draftChip{
-  flex:0 0 auto;border:1px solid var(--line);background:#171923;border-radius:12px;padding:7px 9px;display:flex;align-items:center;gap:7px;
-  font-size:11px;color:#d4cfda
+  flex:0 0 auto;border:1px solid var(--line);background:#f3f4f6;border-radius:12px;padding:7px 9px;display:flex;align-items:center;gap:7px;
+  font-size:11px;color:#28445d
 }
-.draftChip button{border:0;background:transparent;color:#77737e;padding:0;cursor:pointer}
+.draftChip button{border:0;background:transparent;color:#66758a;padding:0;cursor:pointer}
 .composer{
-  background:rgba(23,25,34,.96);border:1px solid var(--line);border-radius:24px;padding:7px 7px 7px 8px;
+  background:rgba(255,255,255,.98);border:1px solid var(--line);border-radius:24px;padding:7px 7px 7px 8px;
   display:flex;align-items:flex-end;gap:7px;backdrop-filter:blur(20px)
 }
-.plusBtn{width:38px;height:38px;border:0;background:rgba(255,255,255,.055);border-radius:50%;font-size:24px;line-height:1;cursor:pointer}
-textarea{flex:1;resize:none;border:0;outline:0;background:transparent;color:var(--text);min-height:38px;max-height:92px;padding:9px 4px 7px;font-size:15px;line-height:1.35}
-textarea::placeholder{color:#75717d}
-.send{width:38px;height:38px;border:0;border-radius:50%;background:#efecf4;color:#10121a;font-weight:800;cursor:pointer}
+.plusBtn{width:38px;height:38px;border:0;background:#f3f4f6;border-radius:50%;font-size:24px;line-height:1;cursor:pointer}
+textarea{flex:1;resize:none;border:0;outline:0;background:transparent;color:var(--text);min-height:38px;max-height:160px;padding:9px 4px 7px;font-size:15px;line-height:1.35}
+textarea::placeholder{color:#67768b}
+.send{width:38px;height:38px;border:0;border-radius:50%;background:#1a6eb9;color:#ffffff;font-weight:800;cursor:pointer}
 
 /* sheets / overlays */
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.46);z-index:40;display:none}
 .scrim.show{display:block}
 .sheet{
-  position:absolute;left:8px;right:8px;bottom:8px;z-index:41;background:#12141c;border:1px solid var(--line);
-  border-radius:26px;padding:10px 12px 16px;box-shadow:0 24px 80px rgba(0,0,0,.55);display:none
+  position:absolute;left:8px;right:8px;bottom:8px;z-index:41;background:#ffffff;border:1px solid var(--line);
+  border-radius:26px;padding:10px 12px 16px;box-shadow:0 24px 80px rgba(25,70,110,.18);display:none
 }
 .sheet.show{display:block}
-.handle{width:34px;height:4px;background:#47444e;border-radius:999px;margin:2px auto 13px}
+.handle{width:34px;height:4px;background:#aabfce;border-radius:999px;margin:8px auto 24px}
 .sheetTitle{font-size:13px;font-weight:670;margin:0 2px 10px}
 .quickGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .quick{
-  border:1px solid var(--line);background:#0d0f15;border-radius:17px;padding:13px;text-align:left;cursor:pointer;min-height:72px
+  border:1px solid var(--line);background:#f5faff;border-radius:17px;padding:13px;text-align:left;cursor:pointer;min-height:72px
 }
 .quick .ico{font-size:19px;margin-bottom:6px}.quick b{font-size:13px;display:block}.quick span{font-size:10px;color:var(--muted);display:block;margin-top:3px}
 .personQuick{
-  margin-top:10px;border:1px solid var(--line);background:linear-gradient(180deg,#161923,#10121a);border-radius:17px;padding:12px;cursor:pointer;
+  margin-top:10px;border:1px solid var(--line);background:linear-gradient(180deg,#ffffff,#f4f9fd);border-radius:17px;padding:12px;cursor:pointer;
   display:flex;align-items:center;gap:10px;width:100%;text-align:left
 }
 .menuList{display:grid;gap:2px}
 .menuItem{
   width:100%;border:0;background:transparent;padding:12px 8px;border-radius:13px;display:flex;align-items:center;gap:11px;text-align:left;cursor:pointer
 }
-.menuItem:hover{background:rgba(255,255,255,.04)}
-.menuItem .mi{width:26px;color:#bcb6c8;text-align:center}.menuItem .label{flex:1;font-size:13px}.menuItem .meta{font-size:10px;color:var(--muted)}
+.menuItem:hover{background:rgba(26,110,185,.08)}
+.menuItem .mi{width:26px;color:#52718d;text-align:center}.menuItem .label{flex:1;font-size:13px}.menuItem .meta{font-size:10px;color:var(--muted)}
 .sep{height:1px;background:var(--line2);margin:7px 0}
 .personList{display:grid;gap:8px}
-.personRow{border:1px solid var(--line);background:#0d0f15;border-radius:16px;padding:10px;display:flex;align-items:center;gap:10px;cursor:pointer}
+.personRow{border:1px solid var(--line);background:#f5faff;border-radius:16px;padding:10px;display:flex;align-items:center;gap:10px;cursor:pointer}
 .personRow .info{flex:1}.personRow b{font-size:13px}.personRow span{font-size:10px;color:var(--muted);display:block;margin-top:2px}
 
 /* Assets + detail */
 .assetHeader{padding:8px 4px 2px;display:flex;align-items:end;justify-content:space-between}.assetHeader h2{font-size:28px;margin:0;letter-spacing:-.03em}.assetHeader p{font-size:12px;color:var(--muted);margin:4px 0 0}
-.filterRow{display:flex;gap:8px;margin:14px 0 4px;overflow:auto;scrollbar-width:none}.pill{border:1px solid var(--line);background:#10121a;color:#bdb9c6;border-radius:999px;padding:8px 11px;font-size:12px;white-space:nowrap}.pill.active{background:#e8e4ef;color:#0d0f16;border-color:#e8e4ef;font-weight:650}
-.assetCard{margin:10px 0;background:linear-gradient(180deg,#131620,#0e1017);border:1px solid var(--line);border-radius:20px;padding:12px;display:grid;grid-template-columns:86px 1fr 18px;gap:12px;align-items:center;cursor:pointer}
-.assetPreview{height:86px;border-radius:16px;background:radial-gradient(circle at 50% 50%,transparent 24%,rgba(196,173,255,.12) 25% 26%,transparent 27% 42%,rgba(122,201,236,.10) 43% 44%,transparent 45%),#090b11;border:1px solid var(--line2);display:grid;place-items:center}
+.filterRow{display:flex;gap:8px;margin:14px 0 4px;overflow:auto;scrollbar-width:none}.pill{border:1px solid var(--line);background:#ffffff;color:#4d6980;border-radius:999px;padding:8px 11px;font-size:12px;white-space:nowrap}.pill.active{background:#d8ebf9;color:#16456e;border-color:#b4d9f1;font-weight:650}
+.assetCard{margin:10px 0;background:linear-gradient(180deg,#ffffff,#f4f9fd);border:1px solid var(--line);border-radius:20px;padding:12px;display:grid;grid-template-columns:86px 1fr 18px;gap:12px;align-items:center;cursor:pointer}
+.assetPreview{height:86px;border-radius:16px;background:radial-gradient(circle at 50% 50%,transparent 24%,rgba(196,173,255,.12) 25% 26%,transparent 27% 42%,rgba(122,201,236,.10) 43% 44%,transparent 45%),#f4f9fd;border:1px solid var(--line2);display:grid;place-items:center}
 .assetPreview .ring{width:66px;height:66px;border:1px solid #77718a;border-radius:50%;position:relative}.ring:before,.ring:after{content:"";position:absolute;left:50%;top:3px;width:1px;height:60px;background:rgba(255,255,255,.18);transform:rotate(38deg)}.ring:after{transform:rotate(-53deg)}
-.assetText .kind{font-size:16px;font-weight:680}.assetText .subject{font-size:13px;color:#d0ccd8;margin-top:3px}.meta{font-size:11px;color:var(--muted);margin-top:7px;line-height:1.45}.chev{font-size:23px;color:#625f69}
-.heroMeta{padding:4px 2px 10px}.heroMeta h1{font-size:27px;margin:0 0 3px;letter-spacing:-.035em}.heroMeta .sub{font-size:14px;color:#d2ced7}.tagRow{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.tag{font-size:11px;padding:6px 9px;border-radius:999px;background:#171a24;border:1px solid var(--line);color:#bdb8c8}
-.wheelCard{border:1px solid var(--line);border-radius:24px;background:radial-gradient(circle at 50% 28%,rgba(152,116,255,.08),transparent 38%),#0d0f15;min-height:360px;display:grid;place-items:center;padding:14px}.astroWheel{width:min(100%,330px);aspect-ratio:1/1}
-.card{margin-top:12px;border:1px solid var(--line);border-radius:20px;background:#10121a;padding:14px}.card h3{font-size:15px;margin:0 0 11px}.peopleRow{display:flex;align-items:center;gap:11px}.avatarLg{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#332e45,#20283c);border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;font-weight:700}.personMain{font-size:14px;font-weight:650}.personSub{font-size:11px;color:var(--muted);margin-top:3px}
-.infoGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}.infoCell{background:#0b0d13;border-radius:13px;padding:10px;border:1px solid var(--line2)}.infoCell .l{font-size:10px;color:#76737d;text-transform:uppercase;letter-spacing:.08em}.infoCell .v{font-size:12px;margin-top:4px;color:#d8d4dc}
-.aspectRow{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-top:1px solid var(--line2);align-items:center}.aspectRow:first-of-type{border-top:0}.aspectMain{font-size:13px}.aspectSub{font-size:10px;color:var(--muted);margin-top:3px}.orb{font-size:12px;color:#c8c1dc}
+.assetText .kind{font-size:16px;font-weight:680}.assetText .subject{font-size:13px;color:#324d65;margin-top:3px}.meta{font-size:11px;color:var(--muted);margin-top:7px;line-height:1.45}.chev{font-size:23px;color:#625f69}
+.heroMeta{padding:4px 2px 10px}.heroMeta h1{font-size:27px;margin:0 0 3px;letter-spacing:-.035em}.heroMeta .sub{font-size:14px;color:#324d65}.tagRow{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.tag{font-size:11px;padding:6px 9px;border-radius:999px;background:#eef6fc;border:1px solid var(--line);color:#4d6980}
+.wheelCard{border:1px solid var(--line);border-radius:24px;background:radial-gradient(circle at 50% 28%,rgba(72,156,221,.08),transparent 38%),#ffffff;min-height:360px;display:grid;place-items:center;padding:14px}.astroWheel{width:min(100%,330px);aspect-ratio:1/1}
+.card{margin-top:12px;border:1px solid var(--line);border-radius:20px;background:#ffffff;padding:14px}.card h3{font-size:15px;margin:0 0 11px}.peopleRow{display:flex;align-items:center;gap:11px}.avatarLg{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#332e45,#20283c);border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;font-weight:700}.personMain{font-size:14px;font-weight:650}.personSub{font-size:11px;color:var(--muted);margin-top:3px}
+.infoGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}.infoCell{background:#f5faff;border-radius:13px;padding:10px;border:1px solid var(--line2)}.infoCell .l{font-size:10px;color:#76737d;text-transform:uppercase;letter-spacing:.08em}.infoCell .v{font-size:12px;margin-top:4px;color:#324d65}
+.aspectRow{display:grid;grid-template-columns:1fr auto;gap:14px;padding:11px 0;border-top:1px solid var(--line2);align-items:center}.aspectRow:first-of-type{border-top:0}.aspectMain{font-size:13px}.aspectSub{font-size:10px;color:var(--muted);margin-top:3px}.orb{font-size:12px;color:#52718d}
 
 @media(max-width:480px){.stage{padding:0}.phone{border-radius:0;border:0;width:100%;min-height:100vh}.screen{min-height:calc(100vh - 34px)}}
 </style>
@@ -164,12 +177,19 @@ textarea::placeholder{color:#75717d}
 <div class="phone" id="app">
   <div class="status"><span>9:41</span><div class="right"><span>5G</span><span>▰▰▰</span><span class="dot"></span></div></div>
 
+  <aside class="historySidebar" id="historySidebar" aria-label="History">
+    <h2>History</h2>
+    <button id="newConversationBtn">✎ &nbsp; New conversation</button>
+    <div class="historyActions"><button id="selectHistoryBtn">Select</button><button id="clearHistoryBtn">Clear</button></div>
+    <div id="historyRows"></div>
+  </aside>
+
   <!-- MAIN CHAT -->
   <section class="screen active" id="screen-chat">
     <div class="topbar">
-      <div style="width:38px"></div>
+      <button class="iconBtn" id="historyBtn" aria-label="Open history">☰</button>
       <div class="titleWrap">
-        <div class="topTitle" id="conversationTitle">Stelyra Agent</div>
+        <div class="topTitle" id="conversationTitle" title="Rename conversation">Stelyra</div>
         <div class="topSub" id="conversationSub">Private conversation · stored on this device</div>
       </div>
       <button class="creditPill" id="creditsBtn"><span class="star">✦</span><span id="creditCount">10</span></button>
@@ -178,7 +198,7 @@ textarea::placeholder{color:#75717d}
 
     <div id="emptyState" class="empty" style="justify-content:flex-start;padding-top:42px">
       <div class="orbit" style="width:96px;height:96px;margin-bottom:18px"><span class="planet p1"></span><span class="planet p2"></span><span class="planet p3"></span></div>
-      <h1>Stelyra Agent</h1>
+      <h1>Stelyra</h1>
       <p style="margin-bottom:20px">Ask freely, start from a theme, or choose a chart. Add people from Profiles whenever your question involves someone else.</p>
 
       <div style="width:100%;text-align:left;margin-top:4px">
@@ -368,6 +388,11 @@ textarea::placeholder{color:#75717d}
   const empty = document.getElementById('emptyState');
   const chatContent = document.getElementById('chatContent');
   const title = document.getElementById('conversationTitle');
+  title.addEventListener('click', event => {
+    event.stopPropagation();
+    const renamed = prompt('Rename conversation', title.textContent === 'Stelyra' ? '' : title.textContent);
+    if (renamed && renamed.trim()) title.textContent = renamed.trim().slice(0, 80);
+  });
   const sub = document.getElementById('conversationSub');
   const input = document.getElementById('messageInput');
   const attachments = document.getElementById('draftAttachments');
@@ -376,6 +401,10 @@ textarea::placeholder{color:#75717d}
 
   let started = false;
   let draftItems = [];
+  let priorQuestions = [];
+  let currentSuggestion = '';
+  let selectingHistory = false;
+  let selectedHistoryRows = new Set();
 
   // Prototype-only profile state. Toggle this to false to preview a brand-new user.
   let profileState = {
@@ -386,41 +415,66 @@ textarea::placeholder{color:#75717d}
     ]
   };
 
-  function renderSuggestions(){
+  function defaultQuestions(){
+    const person = profileState.savedPeople[0]?.name;
+    return [
+      'What should I focus on in the next three months?',
+      'When might be a better time for a career change?',
+      'What patterns keep showing up in my relationships?',
+      person ? `What should I understand about my relationship with ${person}?` : 'What part of my natal chart matters most right now?'
+    ];
+  }
+  function suggestionCandidates(){
+    return defaultQuestions();
+  }
+  function renderSuggestions(reset=false){
     const box = document.getElementById('dynamicSuggestions');
     if(!box) return;
     box.innerHTML = '';
-
-    const items = [];
-    if(!profileState.selfComplete){
-      items.push(
-        ['What should I focus on in the next three months?','Personal question · Stelyra Agent will ask for the profile details it needs'],
-        ['What patterns keep showing up in my relationships?','Personal question · you can complete your profile during setup'],
-        ['When might be a better time for a career change?','Timing question · profile details can be added before analysis']
-      );
-    } else {
-      items.push(
-        ['What should I focus on in the next three months?','Personal · based on your saved profile'],
-        ['When might be a better time for a career change?','Timing · may ask for timeline detail'],
-        ['What part of my natal chart matters most right now?','Uses your saved profile']
-      );
-      if(profileState.savedPeople.length){
-        const p = profileState.savedPeople[0].name;
-        items.push([`What should I understand about my relationship with ${p}?`,`Relationship · ${p} is available in Profiles`]);
-      }
+    if(reset || !currentSuggestion){
+      const defaults = defaultQuestions();
+      currentSuggestion = defaults[Math.floor(Math.random() * defaults.length)];
     }
+    const row = document.createElement('div');
+    row.className = 'suggestion';
+    const text = document.createElement('button');
+    text.className = 'suggestionText';
+    text.textContent = currentSuggestion;
+    text.addEventListener('click',()=>{ input.value = currentSuggestion; sendMessage(); });
+    const shuffle = document.createElement('button');
+    shuffle.className = 'suggestionShuffle';
+    shuffle.setAttribute('aria-label','Show another question');
+    shuffle.textContent = '⤨';
+    shuffle.addEventListener('click',()=>{
+      const choices = suggestionCandidates().filter(q => q !== currentSuggestion);
+      currentSuggestion = choices[Math.floor(Math.random() * choices.length)] || currentSuggestion;
+      renderSuggestions();
+    });
+    row.append(text, shuffle);
+    box.appendChild(row);
+  }
 
-    items.slice(0,4).forEach(([prompt,subtext])=>{
-      const btn = document.createElement('button');
-      btn.className = 'suggestion';
-      btn.innerHTML = `${prompt}<small>${subtext}</small>`;
-      btn.addEventListener('click',()=>{
-        // Critical interaction: suggestion becomes an editable draft only.
-        input.value = prompt;
-        input.focus();
-        input.setSelectionRange(input.value.length,input.value.length);
+  function renderHistory(){
+    const rows = document.getElementById('historyRows');
+    rows.replaceChildren();
+    document.getElementById('selectHistoryBtn').textContent=selectingHistory?'Done':'Select';
+    document.getElementById('clearHistoryBtn').disabled=selectingHistory && !selectedHistoryRows.size;
+    priorQuestions.slice().reverse().forEach((question,reverseIndex)=>{
+      const index=priorQuestions.length-1-reverseIndex;
+      const button=document.createElement('button');
+      button.textContent=(selectingHistory?(selectedHistoryRows.has(index)?'◉  ':'◯  '):'')+question;
+      button.addEventListener('click',()=>{
+        if(selectingHistory){
+          selectedHistoryRows.has(index)?selectedHistoryRows.delete(index):selectedHistoryRows.add(index);
+          renderHistory();
+          return;
+        }
+        title.textContent=question;
+        empty.classList.add('hidden');
+        chatContent.classList.remove('hidden');
+        document.getElementById('app').classList.remove('history-open');
       });
-      box.appendChild(btn);
+      rows.appendChild(button);
     });
   }
 
@@ -450,6 +504,52 @@ textarea::placeholder{color:#75717d}
   document.getElementById('moreBtn2').addEventListener('click',()=>openSheet('moreSheet'));
   document.getElementById('moreProfiles').addEventListener('click',()=>openSheet('profilesSheet'));
   document.getElementById('creditsBtn').addEventListener('click',()=>openSheet('creditsSheet'));
+  document.getElementById('historyBtn').addEventListener('click',e=>{
+    e.stopPropagation();
+    document.getElementById('app').classList.add('history-open');
+  });
+  document.getElementById('newConversationBtn').addEventListener('click',()=>{
+    started=false;
+    title.textContent='Stelyra';
+    sub.textContent='Private conversation · stored on this device';
+    empty.classList.remove('hidden');
+    chatContent.classList.add('hidden');
+    document.getElementById('app').classList.remove('history-open');
+    renderSuggestions(true);
+  });
+  document.getElementById('selectHistoryBtn').addEventListener('click',()=>{
+    selectingHistory=!selectingHistory;
+    selectedHistoryRows.clear();
+    renderHistory();
+  });
+  document.getElementById('clearHistoryBtn').addEventListener('click',()=>{
+    const selected=selectingHistory;
+    const message=selected?'Clear selected conversations?':'Clear all conversations?';
+    if(!confirm(message)) return;
+    priorQuestions=selected?priorQuestions.filter((_,index)=>!selectedHistoryRows.has(index)):[];
+    selectedHistoryRows.clear();
+    selectingHistory=false;
+    title.textContent='Stelyra';
+    empty.classList.remove('hidden');
+    chatContent.classList.add('hidden');
+    renderHistory();
+    renderSuggestions(true);
+  });
+  document.getElementById('screen-chat').addEventListener('click',()=>{
+    document.getElementById('app').classList.remove('history-open');
+  });
+  let swipeStartX=0, swipeStartY=0;
+  document.getElementById('app').addEventListener('touchstart',e=>{
+    swipeStartX=e.touches[0].clientX;
+    swipeStartY=e.touches[0].clientY;
+  },{passive:true});
+  document.getElementById('app').addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].clientX-swipeStartX;
+    const dy=e.changedTouches[0].clientY-swipeStartY;
+    if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5){
+      document.getElementById('app').classList.toggle('history-open',dx>0);
+    }
+  },{passive:true});
 
   const chartChoices = [
     ['Natal','Analyze a natal chart'],
@@ -534,6 +634,8 @@ textarea::placeholder{color:#75717d}
     }
 
     started=true;
+    priorQuestions.push(text);
+    renderHistory();
     empty.classList.add('hidden');
     chatContent.classList.remove('hidden');
 

@@ -35,7 +35,9 @@ The public `/v1/models` endpoint exposes only the approved product-facing model 
 - Round 2 may only drill into a window found in Round 1.
 
 ### 4. Output / provider budgets
-- `MAX_FINAL_CHARACTERS=12000`
+- `MAX_FINAL_CHARACTERS=4000` (rendered user-visible reply; ordinary replies target roughly 800–1,500 characters)
+- The iOS interface and model replies stay English for every question. Runtime normalizes legacy or client-supplied language values to `en` and validates the complete Markdown text including headings before delivery.
+- Within one local Conversation, bounded prior questions and answered interactions are context only. Repeated prompts are rejected before a new interaction is delivered; a different Conversation has independent context.
 - model-specific input/output/tool/cost budgets come from `MODEL_CATALOG_JSON`
 - `PROVIDER_TIMEOUT_MS=60000`
 - exactly one malformed/invalid-output repair attempt is allowed

@@ -55,7 +55,11 @@ export class PolicyEnforcedProvider implements ModelProvider {
   private validationError(decision: Extract<ProviderDecision, { kind: 'final' }>, request: ModelProviderRequest): string | null {
     if (!decision.structured) return 'Structured final output is required';
     try {
-      this.validator.validate(decision.structured, { allowedEvidenceIds: collectEvidenceIDs(request.actionResults) });
+      this.validator.validate(decision.structured, {
+        allowedEvidenceIds: collectEvidenceIDs(request.actionResults),
+        language: request.language,
+        title: decision.title,
+      });
       return null;
     } catch (error) {
       return error instanceof Error ? error.message : 'Final output validation failed';

@@ -140,7 +140,6 @@ struct AgentRevenueCatPaywallView: View {
     private func packageButton(_ package: RevenueCat.Package) -> some View {
         let isPurchasing = purchasingPackageID == package.identifier
         let title = package.storeProduct.localizedTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        let description = package.storeProduct.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
 
         return Button {
             guard purchasingPackageID == nil else { return }
@@ -156,12 +155,6 @@ struct AgentRevenueCatPaywallView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.text)
                         .lineLimit(1)
-                    if !description.isEmpty {
-                        Text(description)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.muted)
-                            .lineLimit(2)
-                    }
                 }
 
                 Spacer(minLength: 8)

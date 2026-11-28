@@ -51,10 +51,13 @@ The current shipping product is **one Stelyra Agent conversation app**, not a mu
 
 Required main-surface behavior:
 
-- top bar contains conversation title/subtitle, Credits, History and `•••`;
-- History switches/creates/deletes **local** Conversations;
+- top bar contains left-side three-line History control, tappable locally editable conversation title/subtitle, Credits and `•••`; the default brand title is `Stelyra`;
+- History opens a 75%-width left sidebar that pushes the conversation right; right swipe opens it, left swipe closes it; it switches/creates/deletes **local** Conversations. An empty new Conversation is transient until the user sends. Select shows checkboxes; Clear confirms selected or all deletion and keeps the sidebar open. Do not offer per-row swipe deletion;
+- the empty conversation shows one Try asking question drawn randomly from four defaults; its text sends directly and its shuffle control chooses another default. Personalized generation from prior preferences is a separate pending task, not a replay of an old question;
 - `•••` must provide reachable Profile, Profiles, Account, Credits, Settings, Privacy, Legal and Support destinations;
 - `+` opens the custom 2×2 bottom sheet: Charts / Themes / Assets / Profiles;
+- the app interface and model replies are English for every question. Light is the default appearance, and the System / Light / Dark selector remains available. All custom surfaces must use adaptive theme colors;
+- assistant replies render Markdown headings, paragraphs, emphasis, lists and a final follow-up when present; neither sheet drag indicator overlaps its content;
 - Charts/Themes/Profiles add Draft Context only and must not auto-send;
 - the keyboard must be dismissible by scroll/tap/keyboard action;
 - Assets and Chart Detail are child surfaces of the current conversation, not legacy root tabs;
@@ -265,7 +268,7 @@ Server-owned defaults are documented in `docs/RELAY_POLICY_CONFIG.md`. Current i
 MAX_ANALYSIS_YEARS=100
 MAX_LOCATIONS_PER_RUN=2
 MAX_AUTONOMOUS_CAPABILITIES=4
-MAX_FINAL_CHARACTERS=12000
+MAX_FINAL_CHARACTERS=4000
 PROVIDER_TIMEOUT_MS=60000
 ```
 
@@ -856,4 +859,4 @@ Do not commit, print, or package that file.
 
 For the pre-key LAN installation only, use the repository template `deploy/nas/runtime-prekey.env` as the NAS `.env`. It intentionally runs in development mode with all model policies disabled and contains no Provider or Apple secrets; replace it with a complete production configuration before any non-LAN exposure.
 
-The selected NAS LAN address for this deployment is `192.168.0.103`; use it for the iOS Debug Runtime URL and Admin origin.
+The selected NAS LAN address is `192.168.0.103` (Runtime port `8787`, Admin port `8788`). For iOS Debug and Release, use `https://sa.xiaoguiwk.top` as the primary Runtime origin and `https://as.xiaoguiwk.top` as the backup after a three-second primary health check. Never replay a paid mutation after an uncertain timeout. Both names currently route to the same NAS and do not provide physical backend redundancy.

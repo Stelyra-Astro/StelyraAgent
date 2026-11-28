@@ -8,6 +8,7 @@ struct StelyraAgentApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(model)
+                .environment(\.locale, Locale(identifier: "en"))
                 .preferredColorScheme(model.appearance.colorScheme)
         }
     }

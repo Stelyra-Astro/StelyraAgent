@@ -92,7 +92,7 @@ struct AgentChartDetailView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18))
+        .background(AppTheme.panel, in: RoundedRectangle(cornerRadius: 18))
     }
 
     @ViewBuilder
@@ -210,7 +210,7 @@ struct AgentChartDetailView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18))
+        .background(AppTheme.panel, in: RoundedRectangle(cornerRadius: 18))
     }
 
     private func detailRow(_ title: String, _ value: String) -> some View {

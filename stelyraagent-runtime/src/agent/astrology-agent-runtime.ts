@@ -202,14 +202,14 @@ export class AstrologyAgentRuntime {
       }
     }
 
-    if (decision.kind === 'interaction' && hasAnsweredEquivalentInteraction(decision.interaction, actionResults)) {
+    if (decision.kind === 'interaction' && hasAnsweredEquivalentInteraction(decision.interaction, actionResults, localMemory)) {
       const correctionRequest = subtractProviderUsage(request, decision.usage);
       decision = await provider.generate({
         ...correctionRequest,
         repairInstruction: 'The proposed interaction repeats a question that is already answered in interaction_history. Re-evaluate the cumulative answers and either request only a genuinely unresolved item, request an authorized astrology calculation, or return a final answer. Do not repeat the answered interaction.',
       });
       if (decision.usage) this.runs.recordUsage(runId, decision.usage);
-      if (decision.kind === 'interaction' && hasAnsweredEquivalentInteraction(decision.interaction, actionResults)) {
+      if (decision.kind === 'interaction' && hasAnsweredEquivalentInteraction(decision.interaction, actionResults, localMemory)) {
         decision = this.repeatedLoopFallbackFinal(language);
       }
     }
@@ -259,7 +259,7 @@ export class AstrologyAgentRuntime {
       }
       const structured = decision.structured ?? null;
       this.runs.complete(runId, {
-        text: structured ? formatStructuredFinalAnswer(structured, language) : decision.text,
+        text: structured ? formatStructuredFinalAnswer(structured, language, 12_000, decision.title) : decision.text,
         structured,
         title: decision.title ?? null,
         budgetLimited: decision.budgetLimited ?? false,
@@ -870,9 +870,10 @@ function hasGroundedFinal(
 function hasAnsweredEquivalentInteraction(
   interaction: InteractionDecision,
   actionResults: Array<Record<string, unknown>>,
+  localMemory: Record<string, unknown> | null,
 ): boolean {
   const fingerprint = interactionFingerprint(interaction);
-  return actionResults.some((record) => {
+  if (actionResults.some((record) => {
     const action = asRecord(record.action);
     const payload = asRecord(action?.payload);
     const previous = asRecord(payload?.interaction);
@@ -881,7 +882,19 @@ function hasAnsweredEquivalentInteraction(
       && !!previous
       && interactionFingerprint(previous) === fingerprint
       && isSubmittedInteractionResult(result);
-  });
+  })) return true;
+
+  // Local memory is scoped to this conversation. Catch an identical prompt
+  // answered in an earlier Run without sharing that state across chats.
+  const history = Array.isArray(localMemory?.conversationHistory) ? localMemory.conversationHistory : [];
+  for (let index = 0; index < history.length - 1; index += 1) {
+    const previous = asRecord(history[index]);
+    if (previous?.kind !== 'interaction'
+      || normalizeInteractionText(previous.text) !== normalizeInteractionText(interaction.prompt)) continue;
+    const next = asRecord(history[index + 1]);
+    if (next?.kind === 'interactionResponse' && normalizeInteractionText(next.text)) return true;
+  }
+  return false;
 }
 
 function isSubmittedInteractionResult(result: Record<string, unknown> | null): boolean {
@@ -917,7 +930,7 @@ function interactionFingerprint(interaction: InteractionDecision | Record<string
   return JSON.stringify({
     kind: normalizeInteractionText(interaction.kind),
     purpose: normalizeInteractionText(interaction.purpose),
-    prompt: normalizeInteractionText(interaction.prompt),
+    prompt: requirements.length > 0 || options.length > 0 ? '' : normalizeInteractionText(interaction.prompt),
     options,
     requirements,
   });

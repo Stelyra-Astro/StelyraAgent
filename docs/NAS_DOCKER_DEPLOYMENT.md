@@ -13,6 +13,8 @@ Runtime  http://192.168.0.103:8787  healthy
 Admin    http://192.168.0.103:8788  running
 ```
 
+2026-11-28 公网发布准备：`as.xiaoguiwk.top` 已通过 Cloudflare 到达 Runtime，`sa.xiaoguiwk.top` 仍待用户配置。两个域名目前指向同一 NAS，只能提供入口级备选，不能防护 NAS 故障。Runtime 当前仍使用 `NODE_ENV=development`，且生产必需的 `APPLE_CLIENT_SECRET`、`DATA_ENCRYPTION_KEY`、`APPLE_ROOT_CA_PATHS`、`APP_STORE_APP_APPLE_ID` 尚未配置。该状态不是可正式发布的生产配置；在启用公网正式访问和 StoreKit 交易前必须补齐并切换生产模式。
+
 两个 `linux/amd64` 镜像已经通过 Mac/Colima Buildx 构建并传到 NAS，iOS Debug 版已在实体 iPhone 12 mini 安装、启动并与旧 Interstellar App 并存。
 
 **注意：随后进行了 standalone cleanup。** 当前源码已改为独立 Bundle ID `com.xiaoguiwk.stelyraagent`、独立 Sign in with Apple entitlement、单一 Agent 根界面以及干净的 production target。因此需要重新 Xcode build/install 才能验证最新 iOS 代码。Runtime 在 Apple 登录测试前也必须确认 NAS `.env` 中的 `APPLE_CLIENT_ID` / `APP_STORE_BUNDLE_ID` / IAP product mapping 与新的 Bundle ID 一致。

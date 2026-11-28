@@ -296,6 +296,10 @@ Charts
 Try asking
 ```
 
+History 入口位于标题栏左侧，以三条短横线显示。点击或从主页面右滑，打开宽度为屏幕 75% 的左侧历史栏，并将主页面向右推；左滑或点击露出的主页面返回。历史栏可以切换已有本地 Conversation 或新建 Conversation。新建的空 Conversation 仅在内存中存在，用户发送第一条消息前不得写入本地文件或显示在历史记录中。
+
+新对话下方紧接着提供 Select 与 Clear。未进入 Select 时，Clear 默认可点，经确认后清除全部历史 Conversation；进入 Select 后，每条历史记录前显示复选框，Clear 经确认后只清除选中项。两种清除完成后侧栏保持展开。单条历史记录不得通过左滑显示删除按钮；若目标 Conversation 有进行中的 Agent Run，点击 Clear 时应明确提示，不能破坏该 Run。
+
 ## 6.1 Themes 快捷入口
 
 显示部分高频 Theme，支持 See All。
@@ -347,28 +351,16 @@ Chart · Transit
 
 ## 6.3 Try asking 动态推荐
 
-快捷问题不是静态写死。
-
-由本地 Profiles 状态决定。
-
-### 没有主 Profile 完整出生资料
-
-仍可以给：
+首页只显示一条快捷问题，当前版本从以下四条默认问题中随机选一条：
 
 ```text
 What should I focus on in the next three months?
 When might be a better time for a career change?
 What patterns keep showing up in my relationships?
+What part of my natal chart matters most right now?
 ```
 
-用户点击后：
-
-```text
-只写入输入框
-不自动发送
-```
-
-用户编辑后发送。
+如有已保存的人物，第四条可以替换为关于该人物的关系问题。右侧随机图标在这四个问题中更换当前问题。点击问题文字直接走普通发送流程，包括登录、同意和 Credits 校验；随机图标不发送。
 
 Agent 后续若需要出生资料：
 
@@ -378,19 +370,7 @@ requires_action → required_input
 
 通过原生 UI 补齐资料。
 
-### 主 Profile 完整
-
-可以推荐更具体的个人问题。
-
-### 已保存其他 Profiles
-
-可以额外推荐：
-
-```text
-What should I understand about my relationship with Bill?
-```
-
-推荐内容仅来自本地 Profile 状态。
+后续可单独设计根据本机历史提问偏好生成新问题的机制；那不是直接重放用户问过的问题。当前随机推荐不读取 Conversation，不启动 AI Run，也不产生 Credits 消耗。
 
 ---
 
@@ -2785,3 +2765,12 @@ v1 不以“能和 AI 聊天”为完成。
 ```
 
 达到上述条件后，才进入完整 Themes / advanced relationship / OpenRouter 阶段。
+
+## 2026-11-28 会话界面补充设计
+
+- 顶栏默认显示 `Stelyra`，点击会话名称可编辑并保存到该 iPhone 的本地 Conversation；用户手动名称不被后续模型标题覆盖。
+- `+` 与 `•••` 抽屉的拖动横条和内容之间留出明确间距；付费墙的 Credits 商品行只显示商品名称与价格，不显示商品描述副文案。
+- 应用界面和 Agent 回复固定使用英文，不随用户问题或手机系统语言切换。对话以外的本地界面文案保持英文。
+- 外观默认 Light，保留 System / Light / Dark 切换；所有自定义页面使用随外观变化的主题色。App 图标采用用户提供的蓝色星云图。
+- Agent 最终回复以 Markdown 层级展示标题、结论、短段落、关键因素、时间窗口、限制与适当的追问。显示前校验完整渲染长度，不截断半句；外部 Markdown 图片不得自动联网加载。
+- 同一 Conversation 内，提问前检查有限的已答交互和历史问题，避免重复追问；不同 Conversation 可以重新询问。每条新的独立无关内容都应继续提示用户提出占星相关问题。

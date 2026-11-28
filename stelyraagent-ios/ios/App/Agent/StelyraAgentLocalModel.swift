@@ -62,9 +62,8 @@ final class StelyraAgentLocalModel: ObservableObject {
         } else {
             savedPeople = []
         }
-        language = AppLanguage(rawValue: defaults.string(forKey: Keys.language) ?? "")
-            ?? AppLanguage.matchingSystemLanguage(Locale.preferredLanguages.first)
-        appearance = AppAppearance(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .dark
+        language = .english
+        appearance = AppAppearance(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .light
         fontSize = AppFontSize(rawValue: defaults.string(forKey: Keys.fontSize) ?? "") ?? .standard
         aiConsentGranted = defaults.bool(forKey: Keys.consent)
 

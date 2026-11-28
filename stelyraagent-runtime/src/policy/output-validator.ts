@@ -1,3 +1,5 @@
+import { formatStructuredFinalAnswer } from './final-answer-format.ts';
+
 export interface StructuredFinalAnswer {
   answer: string;
   keyFactors: Array<{ title: string; supportingEvidenceRefs: string[]; summary?: string }>;
@@ -14,7 +16,7 @@ export class OutputValidator {
     this.maxCharacters = options.maxCharacters;
   }
 
-  validate(value: StructuredFinalAnswer, context: { allowedEvidenceIds: Set<string> }): StructuredFinalAnswer {
+  validate(value: StructuredFinalAnswer, context: { allowedEvidenceIds: Set<string>; language?: string; title?: string | null }): StructuredFinalAnswer {
     if (!value.answer.trim()) throw new Error('Final output answer is empty');
     const refs = collectEvidenceRefs(value);
     for (const ref of refs) {
@@ -22,6 +24,10 @@ export class OutputValidator {
     }
     const naturalText = collectText(value).join('\n');
     if (naturalText.length > this.maxCharacters) throw new Error('Final output exceeds configured length limit');
+    // The client receives the rendered Markdown, not just the model's fields.
+    // Validate that exact text before ACK instead of clipping its ending.
+    const rendered = formatStructuredFinalAnswer(value, context.language, Number.MAX_SAFE_INTEGER, context.title);
+    if (rendered.length > this.maxCharacters) throw new Error('Rendered final output exceeds configured length limit');
     if (containsProhibitedDeterminism(naturalText)) throw new Error('Final output contains a deterministic or high-risk claim outside StelyraAgent policy');
     return value;
   }

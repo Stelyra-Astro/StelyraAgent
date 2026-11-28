@@ -1,0 +1,73 @@
+# App Store Connect handoff — Stelyra Agent 1.0 (1)
+
+Use the English localization below. The user will capture device screenshots, enter the fields, and submit the build for review.
+
+## Product page text
+
+**App name:** Stelyra Agent
+
+**Subtitle:** Astrology, with context
+
+**Promotional text:** Explore your charts through a private conversation. Calculations stay on your iPhone; AI interprets selected evidence when you ask for an analysis.
+
+**Keywords:** astrology,birth chart,natal chart,transits,relationships,horoscope,star chart
+
+**Description:**
+
+Stelyra Agent is a conversation space for exploring astrology with your own chart context.
+
+Ask about your natal chart, a relationship, or a period of time. Stelyra calculates supported charts on your iPhone and uses AI to interpret selected chart evidence. You can add people, choose a theme, and return to your local conversation history.
+
+Your profiles, conversations, saved charts, and analyses stay on this iPhone. Sign in with Apple manages your account and Credits; it does not sync your chats. If you uninstall the app, your local history is removed from the device and Stelyra cannot restore it.
+
+AI analysis is optional and requires your permission. Your current question, selected context, bounded relevant conversation memory, and calculated evidence are sent to the Stelyra Runtime and its current AI provider, DeepSeek. The app does not send your complete chat archive or raw chart calculation payload by default.
+
+Some AI analyses use Credits. The number of Credits required is shown before a Run. Credits are reserved before analysis and committed only after a valid result is saved and acknowledged. Credit packs are available through Apple in-app purchase.
+
+Astrology and AI interpretations are for reflection and entertainment. They are not guaranteed predictions or professional medical, legal, or financial advice.
+
+**What's New:** First release of Stelyra Agent: local chart calculation, private conversations, AI interpretation, Credits, and light/dark appearance.
+
+**Support URL:** `https://stelyra-astro.github.io/StelyraAgent/`
+
+**Privacy Policy URL:** `https://stelyra-astro.github.io/StelyraAgent/privacy/`
+
+**Terms of Use URL:** `https://stelyra-astro.github.io/StelyraAgent/terms/`
+
+**Copyright:** `© 2026 Stelyra`
+
+**Suggested primary category:** Lifestyle. Complete Apple's age-rating questionnaire from the actual shipped content; do not infer a rating from this document.
+
+## Suggested screenshot sequence (user captures these)
+
+1. Light Home with the single Try asking suggestion.
+2. A completed grounded analysis showing Markdown headings and chart references.
+3. Charts or Chart Detail with a local wheel.
+4. History sidebar with saved conversations.
+5. Profiles and Settings showing privacy, appearance, and open-source information.
+
+Use actual device captures. Do not fabricate conversation results or account balances in App Store screenshots.
+
+## App Review notes draft
+
+Stelyra Agent is an iPhone-only astrology conversation app. Sign in with Apple creates a server account solely for authentication, Credits, and Apple purchase delivery. Profiles, conversations, chart assets, and saved analyses are local to the iPhone; there is no cross-device chat sync. Chart facts are calculated locally and the AI interprets bounded selected evidence. The current model provider is DeepSeek. The first AI analysis prompts for explicit consent, also available in Settings. The Privacy Policy and Terms are accessible from the app's More menu.
+
+Please use a test Apple ID and the App Store Sandbox for any purchase flow. The RevenueCat offering presents a consumable Credit pack; Apple's transaction is verified by the Runtime and credited exactly once. A paid Run reserves Credits and commits only after the app saves and acknowledges a valid final result. If you need a test account or review-specific assistance, contact `Stelyra-Astro@proton.me` through App Store Connect. The app does not require a separate username/password.
+
+## App Privacy worksheet — confirm in App Store Connect
+
+Do **not** answer “No data collected.” Authentication, Credits/purchase records, prompts sent for AI processing, and provider SDK behavior need disclosure. RevenueCat's [Apple App Privacy guide](https://www.revenuecat.com/docs/platform-resources/apple-platform-resources/apple-app-privacy) specifically calls for Purchase History and, with an explicit app user ID, User ID. Review these and other likely categories against the final binary and provider documentation: email address when Apple supplies it; other user content (questions and selected context); product interaction or diagnostic data if actually sent by Runtime/SDKs. Payment card numbers are handled by Apple, not the app. Local-only profiles and chat history are not server archives, but content selected for AI analysis leaves the device. Verify whether any data is linked to the Apple-linked account and select the corresponding purposes (app functionality, fraud prevention, analytics only if actually used). No tracking claim should be made without reviewing all SDK behavior.
+
+The in-app AI consent must remain enabled before sending personal content to DeepSeek; [Apple App Review Guideline 5.1.2](https://developer.apple.com/app-store/review/guidelines/) requires clear disclosure and explicit permission before sharing personal data with third-party AI. Review DeepSeek's [API privacy policy](https://platform.deepseek.com/downloads/DeepSeek%20%E9%9A%90%E7%A7%81%E6%94%BF%E7%AD%96.pdf) before confirming the final privacy answers. The listing and screenshots must not promise cross-device sync, credit restoration from RevenueCat, guaranteed outcomes, or clinical/financial guidance.
+
+## Release gates to verify before submission
+
+- Both `https://sa.xiaoguiwk.top/health` and `https://as.xiaoguiwk.top/health` return HTTPS 200; the backup route may share a NAS origin but does not provide NAS failover.
+- Current NAS Runtime still uses `NODE_ENV=development`. Before public release, configure the real `APPLE_CLIENT_SECRET`, `DATA_ENCRYPTION_KEY`, Apple root certificates and `APPLE_ROOT_CA_PATHS`, numeric `APP_STORE_APP_APPLE_ID`, appropriate App Store verification environment/online checks, and then enable `NODE_ENV=production`. Do this only in the protected NAS `.env`, never in Git or the app. A release build using the current Runtime would not have complete production purchase/account behavior.
+- Release build is 1.0 (1), Bundle ID `com.xiaoguiwk.stelyraagent`, matching Sign in with Apple, App Store product, RevenueCat offering, and Runtime Apple verification settings.
+- The current local Release build uses an Apple Development provisioning profile. Prepare an App Store distribution archive and upload/sign it from the user's Apple Developer account during submission.
+- The Privacy Policy and Terms URLs above show the 2026-11-28 local-data version after the GitHub Pages update.
+- Confirm real Sign in with Apple, RevenueCat Offering, Sandbox purchase, credit delivery, account reset/delete, and one full Agent Run on a release-distribution build. These require user/device testing; compiling alone does not satisfy them.
+- User captures and uploads App Store screenshots and completes App Store Connect review fields. No submission action is performed by this repository change.
+
+Apple's current [metadata limits](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/), [privacy disclosure guidance](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/), and [App Review privacy rule 5.1.2](https://developer.apple.com/app-store/review/guidelines/) should be checked again when the submission is entered.

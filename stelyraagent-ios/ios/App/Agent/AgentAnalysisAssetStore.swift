@@ -84,6 +84,14 @@ final class AgentAnalysisAssetStore: ObservableObject {
         analyses = []
     }
 
+    func removeConversationAnalyses(_ conversationID: UUID) {
+        let removed = analyses.filter { $0.conversationID == conversationID }
+        analyses.removeAll { $0.conversationID == conversationID }
+        for analysis in removed {
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(analysis.analysisID.uuidString + ".json"))
+        }
+    }
+
     private func reload() {
         guard let files = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) else { return }
         analyses = files.compactMap { url in

@@ -1,4 +1,5 @@
 import SwiftUI
+import MarkdownUI
 
 enum AgentMarkdownRenderer {
     static func render(_ markdown: String) -> AttributedString {
@@ -10,10 +11,12 @@ struct AgentMarkdownText: View {
     let markdown: String
 
     var body: some View {
-        Text(AgentMarkdownRenderer.render(markdown))
-            .font(.body)
+        Markdown(markdown)
+            .markdownImageProvider(.asset)
+            .markdownInlineImageProvider(.asset)
+            .markdownTextStyle { ForegroundColor(AppTheme.text) }
             .foregroundStyle(AppTheme.text)
             .tint(AppTheme.blue)
-            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

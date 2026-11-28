@@ -24,6 +24,10 @@ struct StelyraAgentChatView: View {
     // The UIKit text view is the focus owner. A plain binding avoids SwiftUI
     // FocusState re-evaluating as false during each textViewDidChange callback.
     @State private var isMessageFieldFocused = false
+    @State private var isHistorySidebarOpen = false
+    @State private var displayedSuggestion = ""
+    @State private var isRenamingConversation = false
+    @State private var proposedConversationTitle = ""
     private let latestMessageAnchorID = "agent.latest-message-anchor"
 
     fileprivate enum Sheet: String, Identifiable {
@@ -33,7 +37,6 @@ struct StelyraAgentChatView: View {
         case profiles
         case assets
         case more
-        case history
         case profile
         case account
         case credits
@@ -49,7 +52,7 @@ struct StelyraAgentChatView: View {
         let assetStore = AgentChartAssetStore()
         let analysisStore = AgentAnalysisAssetStore()
         let credentialStore = AgentCredentialStore()
-        let apiClient = AgentAPIClient()
+        let apiClient = AgentAPIClient(backupBaseURL: AgentAPIClient.configuredBackupURL())
         let accountCoordinator = AgentAccountCoordinator(client: apiClient, credentialStore: credentialStore)
         let storeKitCoordinator = AgentStoreKitCoordinator { [weak accountCoordinator] _, signedJWS in
             guard let accountCoordinator else { return false }
@@ -75,16 +78,31 @@ struct StelyraAgentChatView: View {
     }
 
     var body: some View {
-        ZStack {
-            ScreenBackground()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            VStack(spacing: 0) {
+        GeometryReader { geometry in
+            let sidebarWidth = geometry.size.width * 0.75
+            ZStack(alignment: .leading) {
+                AgentConversationHistoryView(
+                    store: conversations,
+                    analyses: analyses,
+                    selectedID: conversationID,
+                    selectConversation: selectConversation,
+                    createNewConversation: createNewConversation,
+                    clearConversations: clearConversations,
+                    prepareClear: prepareToClearConversations
+                )
+                .frame(width: sidebarWidth, height: geometry.size.height)
+
+                ZStack {
+                    ScreenBackground()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    VStack(spacing: 0) {
                 AgentTopBar(
                     title: currentConversationTitle,
                     subtitle: messages.isEmpty ? "Private conversation · stored on this device" : "Stelyra Agent · local charts + AI analysis",
                     credits: account.credits,
+                    renameConversation: beginRenameConversation,
                     openCredits: { dismissKeyboard(); sheet = .credits },
-                    showConversationHistory: { dismissKeyboard(); sheet = .history },
+                    showConversationHistory: openHistorySidebar,
                     showMoreMenu: { dismissKeyboard(); sheet = .more }
                 )
 
@@ -191,8 +209,40 @@ struct StelyraAgentChatView: View {
                 }
 
                 composer
+                    .padding(.bottom, isMessageFieldFocused ? 0 : -min(geometry.safeAreaInsets.bottom * 0.3, 10))
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .background(AppTheme.background)
+                .compositingGroup()
+                .overlay {
+                    if isHistorySidebarOpen {
+                        Color.black.opacity(0.28)
+                            .contentShape(Rectangle())
+                            .onTapGesture(perform: closeHistorySidebar)
+                            .accessibilityIdentifier("agent.sidebar.dismiss")
+                    }
+                }
+                .offset(x: isHistorySidebarOpen ? sidebarWidth : 0)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .leading)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 24).onEnded { value in
+                    guard abs(value.translation.width) > abs(value.translation.height) * 1.5,
+                          abs(value.translation.width) > 60 else { return }
+                    if value.translation.width > 0 && !isHistorySidebarOpen { openHistorySidebar() }
+                    if value.translation.width < 0 && isHistorySidebarOpen { closeHistorySidebar() }
+                }
+            )
+        }
+        .background(ScreenBackground())
+        .alert("Rename conversation", isPresented: $isRenamingConversation) {
+            TextField("Conversation name", text: $proposedConversationTitle)
+            Button("Cancel", role: .cancel) { }
+            Button("Save") { saveConversationTitle() }
+        } message: {
+            Text("Choose a name for this conversation.")
         }
         .task {
             ensureConversation()
@@ -216,11 +266,12 @@ struct StelyraAgentChatView: View {
             Task { await restorePersistedRunIfNeeded() }
         }
         .onChange(of: conversationID) { _, _ in
+            refreshSuggestedQuestion()
             Task { await restorePersistedRunIfNeeded() }
         }
         .sheet(item: $sheet) { item in
             sheetView(item)
-                .presentationBackground(.ultraThinMaterial)
+                .presentationBackground(AppTheme.background)
         }
         .alert("Allow AI Analysis", isPresented: $showsAIConsent) {
             Button("Not Now", role: .cancel) { }
@@ -229,7 +280,7 @@ struct StelyraAgentChatView: View {
                 submitDraft()
             }
         } message: {
-            Text("The birth date and time and the birth city are used on this iPhone to calculate local charts. In the active analysis, Stelyra Agent sends the AI provider your question, selected people information, and the choices or answers you provide when they are needed to continue the plan, together with calculated astrology evidence—not raw birth fields, precise coordinates, or internal timezone calculation parameters.")
+            Text("Charts are calculated on this iPhone. For this analysis, Stelyra sends your question, selected context, bounded relevant conversation memory, and calculated astrology evidence to its Runtime and DeepSeek. Raw birth fields and precise coordinates are not sent as chart data, unless you type them into your question. You can turn off AI analysis in Settings.")
         }
     }
 
@@ -246,9 +297,9 @@ struct StelyraAgentChatView: View {
     }
 
     private var currentConversationTitle: String {
-        guard let conversationID else { return "Stelyra Agent" }
+        guard let conversationID else { return "Stelyra" }
         let title = conversations.conversation(id: conversationID)?.title ?? "StelyraAgent"
-        return title == "StelyraAgent" ? "Stelyra Agent" : title
+        return title == "StelyraAgent" ? "Stelyra" : title
     }
 
     private var emptyState: some View {
@@ -261,7 +312,7 @@ struct StelyraAgentChatView: View {
                     Circle().fill(AppTheme.blue).frame(width: 6, height: 6).offset(x: 47)
                     Image(systemName: "sparkles").foregroundStyle(AppTheme.violet)
                 }
-                Text("Stelyra Agent").font(.system(size: 29, weight: .bold)).foregroundStyle(AppTheme.text)
+                Text("Stelyra").font(.system(size: 29, weight: .bold)).foregroundStyle(AppTheme.text)
                 Text("Ask freely, start from a theme, or choose a chart. Add people from Profiles whenever your question involves someone else.")
                     .font(.subheadline).foregroundStyle(AppTheme.muted).multilineTextAlignment(.center)
                     .frame(maxWidth: 330)
@@ -291,26 +342,32 @@ struct StelyraAgentChatView: View {
 
             VStack(alignment: .leading, spacing: 9) {
                 Text("Try asking").font(.caption.weight(.bold)).foregroundStyle(AppTheme.text)
-                ForEach(suggestions, id: \.self) { suggestion in
-                    Button {
-                        selectSuggestion(suggestion)
-                        isMessageFieldFocused = true
-                    } label: {
-                        HStack {
-                            Text(suggestion).multilineTextAlignment(.leading)
-                            Spacer()
-                            Image(systemName: "arrow.up.left")
-                        }
-                        .font(.subheadline)
-                        .foregroundStyle(AppTheme.text)
-                        .padding(13)
-                        .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 17))
-                        .overlay(RoundedRectangle(cornerRadius: 17).stroke(AppTheme.line))
+                HStack(spacing: 0) {
+                    Button(action: submitSuggestedQuestion) {
+                        Text(displayedSuggestion)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("agent.suggestion.send")
+
+                    Button(action: shuffleSuggestedQuestion) {
+                        Image(systemName: "shuffle")
+                            .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Show another question")
+                    .accessibilityIdentifier("agent.suggestion.shuffle")
                 }
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.text)
+                .padding(.horizontal, 13)
+                .background(AppTheme.panel, in: RoundedRectangle(cornerRadius: 17))
+                .overlay(RoundedRectangle(cornerRadius: 17).stroke(AppTheme.line))
             }
         }
+        .onAppear(perform: refreshSuggestedQuestion)
         .accessibilityIdentifier("agent.empty-state")
     }
 
@@ -346,7 +403,7 @@ struct StelyraAgentChatView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
-                .background(AppTheme.panel.opacity(0.5), in: RoundedRectangle(cornerRadius: 18))
+                .background(AppTheme.panel, in: RoundedRectangle(cornerRadius: 18))
                 .overlay(RoundedRectangle(cornerRadius: 18).stroke(AppTheme.line))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .contain)
@@ -378,7 +435,7 @@ struct StelyraAgentChatView: View {
     }
 
     private var userBubbleColor: Color {
-        Color(red: 32 / 255, green: 35 / 255, blue: 49 / 255)
+        AppTheme.backgroundAccent
     }
 
     private func interactionChoiceText(interaction: AgentInteraction, result: [String: AgentJSONValue]) -> String {
@@ -456,7 +513,7 @@ struct StelyraAgentChatView: View {
                                 }
                                 .frame(width: matching.count == 1 ? 240 : 145, alignment: .leading)
                                 .padding(12)
-                                .background(Color.black.opacity(0.16), in: RoundedRectangle(cornerRadius: 16))
+                                .background(AppTheme.panelRaised, in: RoundedRectangle(cornerRadius: 16))
                                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(AppTheme.line))
                             }
                             .buttonStyle(.plain)
@@ -497,7 +554,7 @@ struct StelyraAgentChatView: View {
                     sheet = .add
                 } label: {
                     Image(systemName: "plus").font(.headline).frame(width: 38, height: 38)
-                        .background(Color.white.opacity(0.055), in: Circle())
+                        .background(AppTheme.chrome, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("agent.add")
@@ -521,22 +578,22 @@ struct StelyraAgentChatView: View {
                 .layoutPriority(1)
 
                 Button(action: submitDraft) {
-                    Image(systemName: "arrow.up").font(.headline).foregroundStyle(Color.black)
+                    Image(systemName: "arrow.up").font(.headline).foregroundStyle(input.trimmed.isEmpty ? AppTheme.muted : .white)
                         .frame(width: 38, height: 38)
-                        .background(input.trimmed.isEmpty ? Color.secondary.opacity(0.35) : Color.white, in: Circle())
+                        .background(input.trimmed.isEmpty ? AppTheme.panelRaised : AppTheme.blue, in: Circle())
                 }
                 .disabled(input.trimmed.isEmpty || isAnalyzing || runs.pendingInteraction != nil)
                 .accessibilityIdentifier("agent.send")
             }
             .frame(maxWidth: .infinity, alignment: .bottom)
             .padding(7)
-            .background(AppTheme.panelRaised.opacity(0.96), in: RoundedRectangle(cornerRadius: 24))
+            .background(AppTheme.panel, in: RoundedRectangle(cornerRadius: 24))
             .overlay(RoundedRectangle(cornerRadius: 24).stroke(AppTheme.line))
         }
         .padding(.horizontal, 10)
         .padding(.top, 7)
-        .padding(.bottom, 8)
-        .background(.ultraThinMaterial)
+        .padding(.bottom, 4)
+        .background(AppTheme.chrome, ignoresSafeAreaEdges: .bottom)
         .frame(maxWidth: .infinity)
     }
 
@@ -547,20 +604,16 @@ struct StelyraAgentChatView: View {
             AgentAddMenuView { destination in
                 selectedDestination(destination)
             }
-            .presentationDetents([.height(270)])
+            .presentationDetents([.height(294)])
             .presentationDragIndicator(.visible)
         case .more:
-            AgentMoreMenuView(credits: account.credits) { destination in selectedDestination(destination) }
-        case .history:
-            AgentConversationHistoryView(
-                store: conversations,
-                analyses: analyses,
-                selectedID: conversationID,
-                selectConversation: selectConversation,
-                createNewConversation: createNewConversation
-            )
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
+            AgentMoreMenuView(
+                name: model.primaryProfileConfigured ? model.profile.name : nil,
+                peopleCount: model.savedPeople.count + (model.primaryProfileConfigured ? 1 : 0),
+                email: account.session?.email,
+                isSignedIn: account.isSignedIn,
+                credits: account.credits
+            ) { destination in selectedDestination(destination) }
         case .assets:
             AgentAssetsView(store: assets, conversationID: conversationID, language: model.language)
         case .themes:
@@ -653,16 +706,23 @@ struct StelyraAgentChatView: View {
         }
     }
 
-    private var suggestions: [String] {
-        var values = [
-            "What should I focus on in the next three months?",
-            "When might be a better time for a career change?",
-            "What patterns keep showing up in my relationships?",
-        ]
-        if let person = model.savedPeople.first, !person.profile.name.trimmed.isEmpty {
-            values.append("What should I understand about my relationship with \(person.profile.name)?")
-        }
-        return values
+    private var suggestionCandidates: [String] {
+        AgentSuggestionPicker.defaultQuestions(savedPersonName: model.savedPeople.first?.profile.name)
+    }
+
+    private func refreshSuggestedQuestion() {
+        displayedSuggestion = suggestionCandidates.randomElement() ?? ""
+    }
+
+    private func shuffleSuggestedQuestion() {
+        displayedSuggestion = AgentSuggestionPicker.alternatives(to: displayedSuggestion, in: suggestionCandidates)
+            .randomElement() ?? displayedSuggestion
+    }
+
+    private func submitSuggestedQuestion() {
+        guard !displayedSuggestion.isEmpty else { return }
+        selectSuggestion(displayedSuggestion)
+        submitDraft()
     }
 
     private func addChip(kind: AgentDraftContextKind, value: String, title: String) {
@@ -720,16 +780,15 @@ struct StelyraAgentChatView: View {
     }
 
     private func submitDraft() {
-        ensureConversation()
-        guard let conversationID else { return }
         let question = input.trimmed
         guard !question.isEmpty else { return }
         guard account.isSignedIn else {
-            conversations.append(.init(kind: .systemNotice, text: "Sign in with Apple is required before paid AI analysis. Your draft and selected local context remain on this iPhone."), to: conversationID)
             dismissKeyboard()
             sheet = .account
             return
         }
+        ensureConversation()
+        guard let conversationID else { return }
         guard model.aiConsentGranted else {
             dismissKeyboard()
             showsAIConsent = true
@@ -752,6 +811,7 @@ struct StelyraAgentChatView: View {
                     modelID: selectedModelID,
                     aiDataConsent: model.aiConsentGranted,
                     language: model.language,
+                    replyLanguageCode: "en",
                     chartAssets: assets.assets(for: conversationID)
                 )
                 await account.refreshCredits()
@@ -779,12 +839,82 @@ struct StelyraAgentChatView: View {
 
     private func selectConversation(_ id: UUID) {
         conversationID = id
-        sheet = nil
+        closeHistorySidebar()
     }
 
     private func createNewConversation() {
         conversationID = conversations.createConversation().id
-        sheet = nil
+        closeHistorySidebar()
+    }
+
+    private func beginRenameConversation() {
+        guard let conversationID, let conversation = conversations.conversation(id: conversationID) else { return }
+        proposedConversationTitle = conversation.title == "StelyraAgent" ? "" : conversation.title
+        isRenamingConversation = true
+    }
+
+    private func saveConversationTitle() {
+        guard let conversationID else { return }
+        let title = proposedConversationTitle.trimmed
+        guard !title.isEmpty else { return }
+        conversations.renameConversation(title, for: conversationID)
+    }
+
+    private func clearConversations(_ ids: Set<UUID>) {
+        guard canClearConversations(ids) else { return }
+        let existingIDs = Set(conversations.conversations.map(\.id))
+        let validIDs = ids.intersection(existingIDs)
+        guard !validIDs.isEmpty else { return }
+        if validIDs == existingIDs {
+            conversations.removeAll()
+            assets.removeAll()
+            analyses.removeAll()
+        } else {
+            for id in validIDs {
+                conversations.deleteConversation(id: id)
+                assets.removeConversationAssets(id)
+                analyses.removeConversationAnalyses(id)
+            }
+        }
+        if let conversationID, validIDs.contains(conversationID) {
+            self.conversationID = nil
+            chips = []
+            input = ""
+            dismissKeyboard()
+        }
+    }
+
+    private func canClearConversations(_ ids: Set<UUID>) -> Bool {
+        if runs.isWorking, let activeID = runs.activeConversationID, ids.contains(activeID) { return false }
+        return ids.allSatisfy { conversations.activeRuntimeCheckpoint(for: $0) == nil }
+    }
+
+    private func prepareToClearConversations(_ ids: Set<UUID>) async -> Bool {
+        guard !ids.isEmpty else { return true }
+        if runs.isWorking, let activeID = runs.activeConversationID, ids.contains(activeID) { return false }
+        for id in ids where conversations.activeRuntimeCheckpoint(for: id) != nil {
+            guard account.isSignedIn else { return false }
+            do {
+                let settled = try await runs.reconcileTerminalCheckpoint(
+                    conversationID: id,
+                    localContext: AgentLocalContextSnapshot.from(model: model),
+                    language: model.language
+                )
+                guard settled else { return false }
+            } catch {
+                return false
+            }
+        }
+        return canClearConversations(ids)
+    }
+
+    private func openHistorySidebar() {
+        dismissKeyboard()
+        withAnimation(.easeInOut(duration: 0.24)) { isHistorySidebarOpen = true }
+    }
+
+    private func closeHistorySidebar() {
+        withAnimation(.easeInOut(duration: 0.24)) { isHistorySidebarOpen = false }
     }
 
     private func loadModels() async {
@@ -860,7 +990,7 @@ private struct AgentGrowingTextView: UIViewRepresentable {
     @Binding var isFocused: Bool
 
     private let minHeight: CGFloat = 40
-    private let maxHeight: CGFloat = 92
+    private let maxHeight: CGFloat = 160
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -875,7 +1005,7 @@ private struct AgentGrowingTextView: UIViewRepresentable {
         view.tintColor = .label
         view.textContainerInset = UIEdgeInsets(top: 9, left: 0, bottom: 9, right: 0)
         view.textContainer.lineFragmentPadding = 0
-        view.textContainer.maximumNumberOfLines = 5
+        view.textContainer.maximumNumberOfLines = 50
         view.textContainer.lineBreakMode = .byWordWrapping
         view.returnKeyType = .default
         view.isScrollEnabled = false
@@ -947,32 +1077,43 @@ private struct AgentTopBar: View {
     let title: String
     let subtitle: String
     let credits: Int?
+    let renameConversation: () -> Void
     let openCredits: () -> Void
     let showConversationHistory: () -> Void
     let showMoreMenu: () -> Void
 
     var body: some View {
         HStack(spacing: 8) {
-            VStack(spacing: 2) {
-                Text(title).font(.subheadline.weight(.bold)).lineLimit(1)
-                Text(subtitle).font(.system(size: 9)).foregroundStyle(AppTheme.muted).lineLimit(1)
+            Button(action: showConversationHistory) {
+                Image(systemName: "line.3.horizontal")
+                    .frame(width: 36, height: 36)
+                    .background(AppTheme.panelRaised, in: RoundedRectangle(cornerRadius: 12))
             }
-            .frame(maxWidth: .infinity)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open history")
+            .accessibilityIdentifier("agent.history")
+
+            Button(action: renameConversation) {
+                VStack(spacing: 2) {
+                    Text(title).font(.subheadline.weight(.bold)).lineLimit(1)
+                    Text(subtitle).font(.system(size: 9)).foregroundStyle(AppTheme.muted).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Rename conversation")
 
             Button(action: openCredits) { creditPill }
                 .buttonStyle(.plain)
-                Button(action: showConversationHistory) {
-                    Image(systemName: "clock.arrow.circlepath").frame(width: 36, height: 36)
-                        .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
-            }.buttonStyle(.plain).accessibilityIdentifier("agent.history")
             Button(action: showMoreMenu) {
                 Image(systemName: "ellipsis").frame(width: 36, height: 36)
-                    .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
+                    .background(AppTheme.panelRaised, in: RoundedRectangle(cornerRadius: 12))
             }.buttonStyle(.plain).accessibilityIdentifier("agent.more")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
-        .background(.ultraThinMaterial)
+        .background(AppTheme.chrome, ignoresSafeAreaEdges: .top)
         .overlay(alignment: .bottom) { Rectangle().fill(AppTheme.line.opacity(0.55)).frame(height: 0.5) }
     }
 
@@ -1003,7 +1144,9 @@ private struct AgentAddMenuView: View {
                 tile("Profiles", "You and saved people", "person.2", .profiles)
             }
         }
-        .padding(14)
+        .padding(.horizontal, 14)
+        .padding(.top, 34)
+        .padding(.bottom, 14)
     }
 
     private func tile(_ title: String, _ subtitle: String, _ icon: String, _ destination: StelyraAgentChatView.Sheet) -> some View {
@@ -1015,7 +1158,7 @@ private struct AgentAddMenuView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
             .padding(12)
-            .background(Color.black.opacity(0.12), in: RoundedRectangle(cornerRadius: 17))
+            .background(AppTheme.panelRaised, in: RoundedRectangle(cornerRadius: 17))
             .overlay(RoundedRectangle(cornerRadius: 17).stroke(AppTheme.line))
         }
         .buttonStyle(.plain)
@@ -1033,23 +1176,29 @@ private struct AgentMoreMenuHeightPreferenceKey: PreferenceKey {
 }
 
 private struct AgentMoreMenuView: View {
+    let name: String?
+    let peopleCount: Int
+    let email: String?
+    let isSignedIn: Bool
     let credits: Int?
     let select: (StelyraAgentChatView.Sheet) -> Void
     @State private var measuredHeight: CGFloat = 0
 
     var body: some View {
-        VStack(spacing: 2) {
-            row("Profile", "Your persistent context", "person.crop.circle", .profile)
-            row("Profiles", "People & birth data", "person.2", .profiles)
-            row("Account", nil, "person.badge.key", .account)
+        VStack(spacing: 0) {
+            row("Me", name?.isEmpty == false ? name : nil, "person.crop.circle", .profile)
+            row("Profiles", "\(peopleCount) \(peopleCount == 1 ? "person" : "people")", "person.2", .profiles)
+            row("Account", email ?? (isSignedIn ? "Apple ID" : "Not signed in"), "person.badge.key", .account)
             row("Credits", credits.map { "\($0) remaining" }, "sparkle", .credits)
-            Divider().padding(.vertical, 7)
+            Divider().padding(.vertical, 5)
             row("Settings", nil, "gearshape", .settings)
             row("Privacy", nil, "hand.raised", .privacy)
             row("Legal", nil, "doc.text", .legal)
             row("Support", nil, "questionmark.circle", .support)
         }
-        .padding(12)
+        .padding(.horizontal, 12)
+        .padding(.top, 34)
+        .padding(.bottom, 10)
         .accessibilityIdentifier("agent.more.menu")
         .background {
             GeometryReader { proxy in
@@ -1060,7 +1209,7 @@ private struct AgentMoreMenuView: View {
             guard height > 0 else { return }
             measuredHeight = height
         }
-        .presentationDetents([.height(measuredHeight > 0 ? measuredHeight : 430)])
+        .presentationDetents([.height(measuredHeight > 0 ? measuredHeight : 390)])
         .presentationDragIndicator(.visible)
     }
 
@@ -1068,11 +1217,11 @@ private struct AgentMoreMenuView: View {
         Button { select(destination) } label: {
             HStack(spacing: 12) {
                 Image(systemName: icon).frame(width: 26).foregroundStyle(AppTheme.muted)
-                Text(title).font(.subheadline).foregroundStyle(AppTheme.text)
+                Text(title).font(.body).foregroundStyle(AppTheme.text)
                 Spacer()
-                if let meta { Text(meta).font(.caption2).foregroundStyle(AppTheme.muted) }
+                if let meta { Text(meta).font(.footnote).foregroundStyle(AppTheme.muted).lineLimit(1).truncationMode(.middle) }
             }
-            .frame(minHeight: 48)
+            .frame(minHeight: 42)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1086,43 +1235,127 @@ private struct AgentConversationHistoryView: View {
     let selectedID: UUID?
     let selectConversation: (UUID) -> Void
     let createNewConversation: () -> Void
+    let clearConversations: (Set<UUID>) -> Void
+    let prepareClear: (Set<UUID>) async -> Bool
+
+    @State private var isSelecting = false
+    @State private var selectedConversationIDs: Set<UUID> = []
+    @State private var pendingClearIDs: Set<UUID> = []
+    @State private var pendingClearWasSelecting = false
+    @State private var showsClearConfirmation = false
+    @State private var showsBusyNotice = false
+
+    private var visibleConversations: [AgentConversation] {
+        store.conversations.filter { $0.messages.contains(where: { $0.kind == .userMessage }) }
+    }
+
+    private var clearTargetIDs: Set<UUID> {
+        isSelecting ? selectedConversationIDs : Set(visibleConversations.map(\.id))
+    }
 
     var body: some View {
-        NavigationStack {
-            List {
-                Button(action: createNewConversation) {
-                    Label("New conversation", systemImage: "square.and.pencil")
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("agent.history.new")
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            Text("History")
+                .font(.headline)
+                .foregroundStyle(AppTheme.text)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 10)
+
+            ScrollView {
+                VStack(spacing: 4) {
+                    Button(action: createNewConversation) {
+                        Label("New conversation", systemImage: "square.and.pencil")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
                     .accessibilityIdentifier("agent.history.new")
-                ForEach(store.conversations) { conversation in
-                    Button { selectConversation(conversation.id) } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(conversation.title == "StelyraAgent" ? "New astrology conversation" : conversation.title)
-                                    .foregroundStyle(AppTheme.text).lineLimit(1)
-                                HStack(spacing: 7) {
-                                    Text(conversation.updatedAt, style: .relative)
-                                    Text("·")
-                                    Text(creditHistoryLabel(for: conversation))
-                                        .foregroundStyle(AppTheme.violet)
-                                        .accessibilityIdentifier("agent.history.credits")
+
+                    HStack(spacing: 12) {
+                        Button(isSelecting ? "Done" : "Select") {
+                            isSelecting.toggle()
+                            selectedConversationIDs.removeAll()
+                        }
+                        .accessibilityIdentifier("agent.history.select")
+                        Spacer()
+                        Button("Clear", role: .destructive) {
+                            let targetIDs = clearTargetIDs
+                            let wasSelecting = isSelecting
+                            Task {
+                                if await prepareClear(targetIDs) {
+                                    pendingClearIDs = targetIDs
+                                    pendingClearWasSelecting = wasSelecting
+                                    showsClearConfirmation = true
                                 }
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.muted)
+                                else { showsBusyNotice = true }
                             }
-                            Spacer()
-                            if conversation.id == selectedID { Image(systemName: "checkmark").foregroundStyle(AppTheme.violet) }
+                        }
+                        .disabled(isSelecting && selectedConversationIDs.isEmpty)
+                        .accessibilityIdentifier("agent.history.clear")
+                        .alert("Analysis not settled", isPresented: $showsBusyNotice) {
+                            Button("OK", role: .cancel) { }
+                        } message: {
+                            Text("A saved analysis still needs to be verified or finished. Sign in and open that conversation to resume it, then try Clear again.")
                         }
                     }
-                    .accessibilityIdentifier("agent.history.conversation")
-                    .swipeActions {
-                        Button(role: .destructive) { store.deleteConversation(id: conversation.id) } label: { Label("Delete", systemImage: "trash") }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 42)
+
+                    ForEach(visibleConversations) { conversation in
+                        Button {
+                            if isSelecting {
+                                if !selectedConversationIDs.insert(conversation.id).inserted {
+                                    selectedConversationIDs.remove(conversation.id)
+                                }
+                            } else {
+                                selectConversation(conversation.id)
+                            }
+                        } label: {
+                            HStack(spacing: 10) {
+                                if isSelecting {
+                                    Image(systemName: selectedConversationIDs.contains(conversation.id) ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(AppTheme.violet)
+                                }
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(conversation.title == "StelyraAgent" ? "New astrology conversation" : conversation.title)
+                                        .foregroundStyle(AppTheme.text).lineLimit(1)
+                                    HStack(spacing: 7) {
+                                        Text(conversation.updatedAt, style: .relative)
+                                        Text("·")
+                                        Text(creditHistoryLabel(for: conversation))
+                                            .foregroundStyle(AppTheme.violet)
+                                            .accessibilityIdentifier("agent.history.credits")
+                                    }
+                                    .font(.caption)
+                                    .foregroundStyle(AppTheme.muted)
+                                }
+                                Spacer(minLength: 0)
+                                if !isSelecting && conversation.id == selectedID {
+                                    Image(systemName: "checkmark").foregroundStyle(AppTheme.violet)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("agent.history.conversation")
                     }
                 }
+                .padding(.horizontal, 14)
+                .padding(.top, 4)
             }
-            .navigationTitle("History")
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(AppTheme.sidebar.ignoresSafeArea())
+        .accessibilityIdentifier("agent.sidebar")
+        .alert(pendingClearWasSelecting ? "Clear selected conversations?" : "Clear all conversations?", isPresented: $showsClearConfirmation) {
+            Button("Cancel", role: .cancel) { }
+            Button("Clear", role: .destructive) {
+                clearConversations(pendingClearIDs)
+                pendingClearIDs.removeAll()
+                selectedConversationIDs.removeAll()
+                isSelecting = false
+            }
+        } message: {
+            Text(pendingClearWasSelecting ? "The selected conversations and their chart and analysis assets will be removed from this iPhone." : "All conversations and their chart and analysis assets will be removed from this iPhone.")
         }
     }
 
@@ -1182,7 +1415,7 @@ private struct AgentInteractionView: View {
             }
         }
         .padding(16)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18))
+        .background(AppTheme.panel, in: RoundedRectangle(cornerRadius: 18))
         .accessibilityIdentifier("agent.interaction")
         .onAppear {
             selectedOption = nil

@@ -126,3 +126,38 @@ Do not place real provider/Apple secrets in Git or delivery ZIP files.
 - Physical Agent coverage passed consent/out-of-scope, missing-person clarification, short/random clarification, two-person Synastry with Love theme, local chart assets/Chart Detail, and two committed DeepSeek runs. A follow-up answer was acknowledged by Runtime but was not observed by one UI visibility assertion; random-option continuation remains `SOL_RECOMMENDED` after repeated model clarification.
 
 No new product architecture phase is required before these integration checks.
+
+## 2026-11-28 待办：个性化 Try asking 生成
+
+- [ ] 设计并实现根据用户过去提问偏好**生成新问题**的机制。当前主页只在四个默认问题中随机展示和切换；不得把旧问题原文抽出当作“动态生成”。
+- 设计时先明确本地账号数据隔离、偏好提取与更新、生成频率、缓存和去重；保持聊天记录在 iPhone 本地，不在后台上传完整历史或自动产生收费 Agent Run。生成失败时回退到四个默认问题。
+
+## 2026-11-28 待办：访客与本地账号数据隔离
+
+- [ ] 按用户确认的产品规则，访客不显示历史聊天或资料，也不能新增内容；不同登录账号的本地聊天和资料必须隔离。现有无账号标记的本地数据需要确定归属/迁移方式后再实施，避免误归给下一位登录者。本次主页改版未完成这项隔离。
+
+## 2026-11-28 输出长度与 History 检查点修复
+
+- Runtime 普通回复目标为约 800–1,500 字符，最终渲染文本上限为 4,000 字符；在交付前验证完整渲染结果，超限走一次修复或安全回退，不把回复直接截成半句。
+- History 的 Clear 先核对本地 Run 检查点对应的服务端终态；已 ACK / 失败 / 取消 / 过期的检查点可清理，已完成但未 ACK 的先恢复本地保存与 ACK。只有未结算或无法验证的检查点才阻止删除，并显示准确提示。未选中的其他正在运行会话不再挡住所选记录的清除。
+- NAS Runtime 镜像 `stelyraagent/runtime:output-20261128` 已部署并 healthy，公开配置报告 `max_final_characters=4000`、Prompt Policy v4、Output Policy v2；Admin 镜像未变，SQLite 数据在 Runtime 重建后仍可读。实体 iPhone 12 mini 的 Debug 构建已安装。按用户要求未运行测试。
+- 自动审批拒绝复制手机完整会话文件到 Mac 进行诊断，因此当前手机具体残留检查点未读取；NAS 检查时所有 Run 均为终态，不能据此断言手机本地不存在旧检查点。
+
+## 2026-11-28 会话可读性与交互更新
+
+- `+` 和 `•••` 抽屉为拖动横条增加顶部空间；首页与空白页品牌标题显示 `Stelyra`。点击顶栏会话名可编辑本地标题，之后模型标题不会覆盖用户手动命名。
+- 付费墙商品行移除 StoreKit 商品描述副文案。Agent 回复改用 MarkdownUI 渲染标题、段落、加粗、列表；远程 Markdown 图片不会自动下载。MarkdownUI 2.4.1 由 SwiftPM 解析并用于 iOS 17 实体目标。
+- iOS 界面固定英文，设置中不再显示语言切换；Agent 回复语言现固定英文，客户端请求与 Runtime 语言归一化均采用 `en`。会话外的本地错误文案维持英文。
+- Runtime 对同一次 Run 中已回答的结构化交互按要求与选项比对，不依赖模型提示文字完全相同；同一会话先前 Run 的已回答原提示也会从有界本地历史中检查。模型提示明确要求复用同一会话已有答案，独立的无关输入每次重新提示。不同会话不共享该检查。语义改写和超过有界历史的旧提问仍需用户实测，不能宣称已完全消除重复。
+- NAS Runtime 镜像 `stelyraagent/runtime:markdown-20261128` 已重建并达到 healthy，公开配置显示 Prompt Policy v5、Output Policy v3、`max_final_characters=4000`；Admin 镜像不变，SQLite 卷保留。最终 Debug 构建已安装到连接的实体 iPhone 12 mini。按用户要求未运行功能测试。
+- 对“这条会话半天没回复”的只读检查：对应新 Run 于 2026-11-28 16:33:44（北京时间）创建、16:38:07 完成并 ACK，期间有两次交互。另有一条不同 Run 停在 `requires_action` 等待 iPhone 的本地星盘 Evidence；未改动其 Run 或 Credits 状态。
+
+## 2026-11-28 1.0 (1) 发布准备
+
+- AppIcon 使用用户给的蓝色星云图；Light 默认白底、灰白顶栏/底栏/History、淡蓝用户气泡，仍保留 System / Light / Dark 外观切换。More 菜单压缩行距，显示 Me、Profiles 人数、可用时 Apple 邮箱及 Credits。
+- 聊天输入的 `UITextView` 排版上限由 5 行增到 50 行，输入框显示高度上限由 92 增到 160 点，超出后内部滚动；Runtime 单题请求的 20,000 字符上限保持不变。
+- iOS 请求和 Runtime 归一化均固定英文回复。NAS 最终 Runtime 镜像 `stelyraagent/runtime:english-v2-20261128` 已按热修复手册部署并 healthy；部署前数据库一致性备份保存在 NAS 的 Runtime 数据卷中，重建后账号、钱包、Run 和 Credits 账本表仍可读。`as.xiaoguiwk.top/health` 经 HTTPS 返回 200，公开配置为 Prompt Policy 6；`sa.xiaoguiwk.top` 仍待 Cloudflare 配置。双域名指向同一 NAS，不提供物理冗余。
+- Release 项目设为 1.0 (1)，Debug/Release 主 API 地址为 `sa.xiaoguiwk.top`，备用 `as.xiaoguiwk.top`。主地址健康检查 3 秒超时切备用；付费请求不在不确定超时后自动重放，以保护 Credits 幂等性。
+- App Store 文字、审核备注、隐私填写草稿与两张非截图的标题/搜索素材见 `docs/APP_STORE_1_0_BUILD_1.md`、`assets/app-store/`。Privacy/Terms 源文件已按本地数据与当前服务商改写，等待 GitHub Pages 更新。公开源码许可与 Settings 入口已添加。
+- **正式发布阻塞**：NAS 仍为 `NODE_ENV=development`，生产必需的 Apple client secret、数据加密密钥、Apple 根证书路径与 App Store numeric Apple ID 尚未配置。RevenueCat Offering / Sandbox 购买、Apple 登录、完整 Agent Run 与访客本地数据隔离尚需按发布要求验证或完成；不能仅凭编译/健康检查宣称 1.0 可提交审核。按用户此前要求，本轮不运行功能测试。
+- 最新 iOS Debug 版已在连接的 iPhone 12 mini 安装；generic iOS Release 配置也编译通过，Info.plist 显示 1.0 (1) 与 `sa`/`as` 地址。但当前 Release 仅使用 Apple Development 签名，尚不是 App Store 分发归档。

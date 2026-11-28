@@ -176,6 +176,24 @@ final class StelyraAgentSmokeUITests: XCTestCase {
         XCTAssertTrue(creditHistory.label.contains("Credit"), "History rows must show a Credits usage label")
     }
 
+    func testHistorySelectClearKeepsSidebarOpen() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-stelyra-ui-test-seeded-conversation"]
+        app.launch()
+        app.buttons["agent.history"].tap()
+        let seeded = seededConversationRow(in: app)
+        XCTAssertNotNil(seeded)
+        app.buttons["agent.history.select"].tap()
+        XCTAssertTrue(app.buttons["agent.history.clear"].exists)
+        seeded?.tap()
+        app.buttons["agent.history.clear"].tap()
+        let confirmation = app.alerts["Clear selected conversations?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons["Clear"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["agent.sidebar"].waitForExistence(timeout: 5))
+        XCTAssertNil(seededConversationRow(in: app, timeout: 1))
+    }
+
     func testMoreDestinationsAreReachable() {
         let app = XCUIApplication()
         app.launch()

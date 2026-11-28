@@ -3,27 +3,35 @@ import UIKit
 
 enum AppTheme {
     static let background = adaptive(
-        light: UIColor(red: 0.965, green: 0.972, blue: 0.992, alpha: 1),
+        light: UIColor.white,
         dark: UIColor(red: 0.027, green: 0.035, blue: 0.063, alpha: 1)
     )
     static let backgroundAccent = adaptive(
-        light: UIColor(red: 0.91, green: 0.925, blue: 0.985, alpha: 1),
+        light: UIColor(red: 0.898, green: 0.945, blue: 0.992, alpha: 1),
         dark: UIColor(red: 0.043, green: 0.055, blue: 0.094, alpha: 1)
     )
     static let panel = adaptive(
-        light: UIColor(red: 0.992, green: 0.994, blue: 1, alpha: 1),
+        light: UIColor(red: 1, green: 1, blue: 1, alpha: 1),
         dark: UIColor(red: 0.067, green: 0.086, blue: 0.133, alpha: 1)
     )
     static let panelRaised = adaptive(
-        light: UIColor(red: 0.925, green: 0.936, blue: 0.975, alpha: 1),
+        light: UIColor(red: 0.949, green: 0.957, blue: 0.965, alpha: 1),
         dark: UIColor(red: 0.09, green: 0.114, blue: 0.173, alpha: 1)
     )
     static let line = adaptive(
         light: UIColor(red: 0.16, green: 0.19, blue: 0.29, alpha: 0.12),
         dark: UIColor(white: 1, alpha: 0.085)
     )
+    static let chrome = adaptive(
+        light: UIColor(red: 0.985, green: 0.985, blue: 0.985, alpha: 1),
+        dark: UIColor(red: 0.043, green: 0.055, blue: 0.094, alpha: 1)
+    )
+    static let sidebar = adaptive(
+        light: UIColor(red: 0.973, green: 0.973, blue: 0.973, alpha: 1),
+        dark: UIColor(red: 0.067, green: 0.086, blue: 0.133, alpha: 1)
+    )
     static let text = adaptive(
-        light: UIColor(red: 0.09, green: 0.105, blue: 0.16, alpha: 1),
+        light: UIColor(red: 0.055, green: 0.105, blue: 0.165, alpha: 1),
         dark: UIColor(red: 0.969, green: 0.973, blue: 0.988, alpha: 1)
     )
     static let muted = adaptive(
@@ -31,11 +39,11 @@ enum AppTheme {
         dark: UIColor(red: 0.588, green: 0.624, blue: 0.706, alpha: 1)
     )
     static let violet = adaptive(
-        light: UIColor(red: 0.42, green: 0.31, blue: 0.83, alpha: 1),
+        light: UIColor(red: 0.23, green: 0.36, blue: 0.72, alpha: 1),
         dark: UIColor(red: 0.655, green: 0.537, blue: 1.0, alpha: 1)
     )
     static let blue = adaptive(
-        light: UIColor(red: 0.27, green: 0.36, blue: 0.82, alpha: 1),
+        light: UIColor(red: 0.10, green: 0.43, blue: 0.73, alpha: 1),
         dark: UIColor(red: 0.431, green: 0.533, blue: 1.0, alpha: 1)
     )
     static let mint = adaptive(

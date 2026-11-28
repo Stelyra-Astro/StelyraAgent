@@ -12,6 +12,9 @@ packages:
   RevenueCat:
     url: https://github.com/RevenueCat/purchases-ios-spm.git
     from: 5.16.0
+  MarkdownUI:
+    url: https://github.com/gonzalezreal/swift-markdown-ui.git
+    from: 2.0.2
 
 settings:
   base:
@@ -84,6 +87,7 @@ targets:
         products:
           - RevenueCat
           - RevenueCatUI
+      - package: MarkdownUI
       - sdk: libsqlite3.tbd
     configFiles:
       Debug: Config/RevenueCat.xcconfig
@@ -96,7 +100,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.xiaoguiwk.stelyraagent
         PRODUCT_NAME: StelyraAgent
         MARKETING_VERSION: 1.0
-        CURRENT_PROJECT_VERSION: 17
+        CURRENT_PROJECT_VERSION: 1
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: App/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: "Stelyra Agent"
@@ -113,11 +117,15 @@ targets:
         SUPPORTS_MACCATALYST: NO
       configs:
         Debug:
-          STELYRAAGENT_RUNTIME_BASE_URL: http://192.168.0.103:8787
+          STELYRAAGENT_RUNTIME_BASE_URL: https://sa.xiaoguiwk.top
+          STELYRAAGENT_RUNTIME_BACKUP_URL: https://as.xiaoguiwk.top
           INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BASE_URL: "$(STELYRAAGENT_RUNTIME_BASE_URL)"
+          INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BACKUP_URL: "$(STELYRAAGENT_RUNTIME_BACKUP_URL)"
         Release:
-          STELYRAAGENT_RUNTIME_BASE_URL: https://stelyraagent.example.invalid
+          STELYRAAGENT_RUNTIME_BASE_URL: https://sa.xiaoguiwk.top
+          STELYRAAGENT_RUNTIME_BACKUP_URL: https://as.xiaoguiwk.top
           INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BASE_URL: "$(STELYRAAGENT_RUNTIME_BASE_URL)"
+          INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BACKUP_URL: "$(STELYRAAGENT_RUNTIME_BACKUP_URL)"
     scheme:
       storeKitConfiguration: App/StelyraAgent.storekit
       gatherCoverageData: true

@@ -32,9 +32,9 @@ final class AgentConversationStore: ObservableObject {
 
     @discardableResult
     func createConversation() -> AgentConversation {
+        conversations.removeAll { $0.messages.isEmpty && $0.runtimeMetadata["active_run_id"] == nil }
         let value = AgentConversation.new()
         conversations.insert(value, at: 0)
-        persist(value)
         return value
     }
 
@@ -44,7 +44,12 @@ final class AgentConversationStore: ObservableObject {
         conversations.removeAll { $0.id == value.id }
         conversations.append(value)
         conversations.sort { $0.updatedAt > $1.updatedAt }
-        persist(value)
+        let file = directory.appendingPathComponent(value.id.uuidString + ".json")
+        if value.messages.contains(where: { $0.kind == .userMessage }) || value.runtimeMetadata["active_run_id"] != nil {
+            persist(value)
+        } else {
+            try? FileManager.default.removeItem(at: file)
+        }
     }
 
     func append(_ message: AgentConversationMessage, to conversationID: UUID) {
@@ -61,6 +66,17 @@ final class AgentConversationStore: ObservableObject {
         guard var conversation = conversation(id: conversationID) else { return }
         conversation.title = String(title.prefix(80))
         upsert(conversation)
+    }
+
+    func renameConversation(_ title: String, for conversationID: UUID) {
+        guard var conversation = conversation(id: conversationID) else { return }
+        conversation.title = String(title.prefix(80))
+        conversation.runtimeMetadata["user_renamed_title"] = "true"
+        upsert(conversation)
+    }
+
+    func hasUserRenamedTitle(for conversationID: UUID) -> Bool {
+        conversation(id: conversationID)?.runtimeMetadata["user_renamed_title"] == "true"
     }
 
     func setFallbackTitle(from question: String, for conversationID: UUID) {
@@ -178,7 +194,12 @@ final class AgentConversationStore: ObservableObject {
         guard let files = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) else { return }
         conversations = files.compactMap { url in
             guard let data = try? Data(contentsOf: url) else { return nil }
-            return try? decoder.decode(AgentConversation.self, from: data)
+            guard let conversation = try? decoder.decode(AgentConversation.self, from: data) else { return nil }
+            guard conversation.messages.contains(where: { $0.kind == .userMessage })
+                || conversation.runtimeMetadata["active_run_id"] != nil else {
+                return nil
+            }
+            return conversation
         }.sorted { $0.updatedAt > $1.updatedAt }
     }
 

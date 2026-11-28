@@ -24,16 +24,21 @@ Legacy Interstellar Commerce, Relay, Reports, Today/Ask tab shell, ContentKit/pr
 
 The LAN deployment procedure is documented in `docs/NAS_DOCKER_DEPLOYMENT.md`.
 
-Current Debug Runtime target:
+Current Runtime origins in both Debug and Release builds:
 
 ```text
-http://192.168.0.103:8787
+https://sa.xiaoguiwk.top (primary)
+https://as.xiaoguiwk.top (backup after a three-second primary health check)
 ```
 
-Provider secrets belong only in the NAS Runtime `.env`; never put them in iOS, Git, screenshots, logs or delivery ZIPs.
+Both public names currently route to the same NAS Runtime at `http://192.168.0.103:8787`; they do not provide a second physical backend. Provider secrets belong only in the NAS Runtime `.env`; never put them in iOS, Git, screenshots, logs or delivery ZIPs.
 
 Before device Apple-login testing, follow `docs/APPLE_SIGN_IN_SETUP.md`.
 
 To provide the local RevenueCat iOS Public SDK Key, follow `docs/REVENUECAT_SETUP.md`.
 
 See `DEVELOPMENT_STATUS.md` for the latest verified state and remaining integration work.
+
+## Open source
+
+The original application, Runtime, and Admin source code is available under AGPL-3.0. See [LICENSING.md](LICENSING.md) for artwork exclusions and third-party notices. Provider secrets, user data, and local Runtime configuration are not published.

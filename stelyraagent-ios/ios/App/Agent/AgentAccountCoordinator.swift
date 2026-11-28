@@ -53,11 +53,12 @@ final class AgentAccountCoordinator: ObservableObject {
                 throw AgentAPIClient.ClientError.invalidResponse
             }
             pendingNonceHash = nil
-            let authenticated = try await client.signInWithApple(
+            var authenticated = try await client.signInWithApple(
                 identityToken: identityToken,
                 authorizationCode: authorizationCode,
                 nonce: nonce
             )
+            authenticated.email = credential.email ?? (session?.accountID == authenticated.accountID ? session?.email : nil)
             try persist(authenticated)
             await refreshAccountData()
         } catch {
@@ -160,7 +161,8 @@ final class AgentAccountCoordinator: ObservableObject {
         isBusy = true
         defer { isBusy = false }
         try await ensureFreshSession()
-        let reset = try await client.resetAccount()
+        var reset = try await client.resetAccount()
+        reset.email = session?.email
         try persist(reset)
         purchaseHistory = []
         subscriptionStatus = nil

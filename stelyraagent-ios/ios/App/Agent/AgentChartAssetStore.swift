@@ -111,7 +111,12 @@ final class AgentChartAssetStore: ObservableObject {
     }
 
     func removeConversationAssets(_ conversationID: UUID) {
+        let removedFingerprints = Set(assets.filter { $0.conversationID == conversationID }.map(\.semanticFingerprint))
         assets.removeAll { $0.conversationID == conversationID }
+        let retainedFingerprints = Set(assets.map(\.semanticFingerprint))
+        for fingerprint in removedFingerprints.subtracting(retainedFingerprints) {
+            try? FileManager.default.removeItem(at: artifactURL(semanticFingerprint: fingerprint))
+        }
         persistIndex()
     }
 

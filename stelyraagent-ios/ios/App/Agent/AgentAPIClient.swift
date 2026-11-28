@@ -35,6 +35,7 @@ struct AgentAuthSession: Codable, Equatable, Sendable {
     var refreshToken: String
     var accessExpiresAt: Int64
     var refreshExpiresAt: Int64
+    var email: String?
 
     enum CodingKeys: String, CodingKey {
         case accountID = "account_id"
@@ -202,13 +203,21 @@ actor AgentAPIClient {
     }
 
     private let baseURL: URL?
+    private let backupBaseURL: URL?
     private let session: URLSession
+    private var selectedBaseURL: URL?
+    private var lastOriginProbe: Date?
     private var accessToken: String?
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
-    init(baseURL: URL? = AgentAPIClient.configuredBaseURL(), session: URLSession = .shared) {
+    init(
+        baseURL: URL? = AgentAPIClient.configuredBaseURL(),
+        backupBaseURL: URL? = nil,
+        session: URLSession = .shared
+    ) {
         self.baseURL = baseURL
+        self.backupBaseURL = backupBaseURL
         self.session = session
     }
 
@@ -345,16 +354,32 @@ actor AgentAPIClient {
         body: Body?,
         authenticated: Bool = true
     ) async throws -> Response {
-        guard let baseURL else { throw ClientError.missingBaseURL }
+        guard let baseURL = await preferredBaseURL() else { throw ClientError.missingBaseURL }
         var request = URLRequest(url: baseURL.appendingPathComponent(path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))))
         request.httpMethod = method
+        if method == "GET" { request.timeoutInterval = 3 }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if authenticated, let accessToken { request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization") }
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try encoder.encode(body)
         }
-        let (data, response) = try await session.data(for: request)
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch {
+            // Reads can be retried safely. Never replay a paid or account
+            // mutation after an uncertain network timeout.
+            guard method == "GET",
+                  let backupBaseURL,
+                  backupBaseURL != baseURL else { throw error }
+            var backupRequest = request
+            backupRequest.url = backupBaseURL.appendingPathComponent(path.trimmingCharacters(in: CharacterSet(charactersIn: "/")))
+            (data, response) = try await session.data(for: backupRequest)
+            selectedBaseURL = backupBaseURL
+            lastOriginProbe = Date()
+        }
         guard let http = response as? HTTPURLResponse else { throw ClientError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
             throw ClientError.http(http.statusCode, String(data: data, encoding: .utf8) ?? "")
@@ -369,6 +394,35 @@ actor AgentAPIClient {
         guard let raw = bundle.object(forInfoDictionaryKey: "STELYRAAGENT_RUNTIME_BASE_URL") as? String,
               !raw.isEmpty else { return nil }
         return URL(string: raw)
+    }
+
+    static func configuredBackupURL(bundle: Bundle = .main) -> URL? {
+        guard let raw = bundle.object(forInfoDictionaryKey: "STELYRAAGENT_RUNTIME_BACKUP_URL") as? String,
+              !raw.isEmpty else { return nil }
+        return URL(string: raw)
+    }
+
+    private func preferredBaseURL() async -> URL? {
+        guard let baseURL else { return backupBaseURL }
+        guard let backupBaseURL, backupBaseURL != baseURL else { return baseURL }
+        if let selectedBaseURL, let lastOriginProbe,
+           Date().timeIntervalSince(lastOriginProbe) < 30 { return selectedBaseURL }
+        let selected = await isHealthy(baseURL) ? baseURL : backupBaseURL
+        selectedBaseURL = selected
+        lastOriginProbe = Date()
+        return selected
+    }
+
+    private func isHealthy(_ origin: URL) async -> Bool {
+        var request = URLRequest(url: origin.appendingPathComponent("health"))
+        request.httpMethod = "GET"
+        request.timeoutInterval = 3
+        do {
+            let (_, response) = try await session.data(for: request)
+            return (response as? HTTPURLResponse)?.statusCode == 200
+        } catch {
+            return false
+        }
     }
 }
 

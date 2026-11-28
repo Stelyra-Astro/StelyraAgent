@@ -126,10 +126,53 @@ def test_top_bar_matches_prototype_navigation_and_has_history_and_more():
     chat = app("Agent/StelyraAgentChatView.swift")
     assert "AgentTopBar" in chat
     assert "showConversationHistory" in chat
-    assert 'systemName: "clock.arrow.circlepath"' in chat
+    assert 'systemName: "line.3.horizontal"' in chat
     assert 'systemName: "ellipsis"' in chat
     assert "showMoreMenu" in chat
     assert "creditPill" in chat
+
+
+def test_home_uses_one_suggestion_with_separate_send_and_shuffle_actions():
+    chat = app("Agent/StelyraAgentChatView.swift")
+    empty = chat.split("private var emptyState", 1)[1].split("private var messageList", 1)[0]
+    assert "ForEach(suggestions" not in empty
+    assert "submitSuggestedQuestion" in empty
+    assert "shuffleSuggestedQuestion" in empty
+    assert 'accessibilityIdentifier("agent.suggestion.send")' in empty
+    assert 'accessibilityIdentifier("agent.suggestion.shuffle")' in empty
+    suggestion_logic = chat.split("private var suggestionCandidates", 1)[1].split("private func addChip", 1)[0]
+    assert "AgentSuggestionPicker.defaultQuestions" in suggestion_logic
+    assert "conversations.conversations" not in suggestion_logic
+
+
+def test_history_is_a_push_sidebar_with_swipe_navigation():
+    chat = app("Agent/StelyraAgentChatView.swift")
+    assert "AgentConversationHistoryView(" in chat
+    assert "sidebarWidth = geometry.size.width * 0.75" in chat
+    assert "DragGesture(minimumDistance:" in chat
+    assert "openHistorySidebar" in chat
+    assert "closeHistorySidebar" in chat
+
+
+def test_history_sidebar_has_bulk_clear_and_select_confirmation():
+    chat = app("Agent/StelyraAgentChatView.swift")
+    history = chat.split("private struct AgentConversationHistoryView", 1)[1].split("private struct", 1)[0]
+    assert 'accessibilityIdentifier("agent.history.select")' in history
+    assert 'accessibilityIdentifier("agent.history.clear")' in history
+    assert 'Clear selected conversations?' in history
+    assert 'Clear all conversations?' in history
+
+
+def test_empty_conversations_are_not_listed_in_history():
+    chat = app("Agent/StelyraAgentChatView.swift")
+    history = chat.split("private struct AgentConversationHistoryView", 1)[1].split("private struct", 1)[0]
+    assert "store.conversations.filter { $0.messages.contains(where: { $0.kind == .userMessage }) }" in history
+
+
+def test_history_rows_do_not_offer_swipe_delete():
+    chat = app("Agent/StelyraAgentChatView.swift")
+    history = chat.split("private struct AgentConversationHistoryView", 1)[1].split("private struct", 1)[0]
+    assert ".swipeActions" not in history
 
 
 def test_plus_button_uses_custom_prototype_sheet_not_native_menu():

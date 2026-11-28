@@ -158,7 +158,7 @@ struct AgentRequiredInputView: View {
             }
         }
         .padding(12)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 14))
+        .background(AppTheme.panel, in: RoundedRectangle(cornerRadius: 14))
     }
 
     @ViewBuilder

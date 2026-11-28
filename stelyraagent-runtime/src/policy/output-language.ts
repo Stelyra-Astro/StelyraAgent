@@ -1,4 +1,5 @@
 export const OUTPUT_LANGUAGE_CODES = [
+  'auto',
   'en',
   'zh-Hans',
   'es',
@@ -12,10 +13,10 @@ export const OUTPUT_LANGUAGE_CODES = [
 
 export type OutputLanguage = (typeof OUTPUT_LANGUAGE_CODES)[number];
 
-export function normalizeOutputLanguage(value: unknown): OutputLanguage {
-  return typeof value === 'string' && (OUTPUT_LANGUAGE_CODES as readonly string[]).includes(value)
-    ? value as OutputLanguage
-    : 'en';
+export function normalizeOutputLanguage(_value: unknown): OutputLanguage {
+  // The product currently delivers all agent-visible text in English, even
+  // for older in-flight runs that stored another requested language.
+  return 'en';
 }
 
 type AgentCopyKey =
@@ -182,6 +183,7 @@ export function localizedRunFailure(error: unknown, language: unknown): string {
       return isGroundingFailure
         ? 'Bu analiz doğrulanabilir bir sonuç üretemedi. Kredi iade edildi. Lütfen tekrar deneyin veya soruyu daraltın.'
         : 'Analiz tamamlanamadı. Kredi iade edildi. Bilgileri kontrol edip tekrar deneyin.';
+    case 'auto':
     case 'en':
       return isGroundingFailure
         ? 'This analysis could not produce a verifiable result. Your Credit was returned. Please retry or narrow the question.'

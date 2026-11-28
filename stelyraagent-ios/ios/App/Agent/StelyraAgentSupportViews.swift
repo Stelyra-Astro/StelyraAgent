@@ -38,7 +38,7 @@ struct StelyraAgentProfileView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("Profile")
+            .navigationTitle("Me")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -192,7 +192,7 @@ struct StelyraAgentProfilesView: View {
             Text(initials.isEmpty ? "?" : initials)
                 .font(.caption.bold())
                 .frame(width: 36, height: 36)
-                .background(Color.white.opacity(0.07), in: Circle())
+                .background(AppTheme.panelRaised, in: Circle())
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).foregroundStyle(AppTheme.text)
                 Text(subtitle).font(.caption).foregroundStyle(AppTheme.muted)
@@ -326,6 +326,7 @@ struct StelyraAgentSettingsView: View {
     @ObservedObject var model: StelyraAgentLocalModel
     let availableModels: [AgentModelOption]
     @Binding var selectedModelID: String?
+    @State private var showsAIConsent = false
 
     var body: some View {
         NavigationStack {
@@ -342,9 +343,6 @@ struct StelyraAgentSettingsView: View {
                         }
                     }
                 }
-                Picker("Language", selection: $model.language) {
-                    ForEach(AppLanguage.allCases) { Text($0.title).tag($0) }
-                }
                 Picker("Appearance", selection: $model.appearance) {
                     ForEach(AppAppearance.allCases) { Text($0.title(language: model.language)).tag($0) }
                 }
@@ -354,12 +352,38 @@ struct StelyraAgentSettingsView: View {
                 Section("AI Analysis") {
                     Toggle("Allow AI analysis", isOn: Binding(
                         get: { model.aiConsentGranted },
-                        set: { $0 ? model.grantAIConsent() : model.revokeAIConsent() }
+                        set: { enabled in
+                            if enabled { showsAIConsent = true }
+                            else { model.revokeAIConsent() }
+                        }
                     ))
                     .accessibilityIdentifier("agent.settings.ai-consent")
+                    Text("AI analysis uses DeepSeek to interpret selected chart evidence. You can withdraw permission here at any time.")
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.muted)
+                }
+                Section("Privacy") {
+                    Text("Conversations, profiles, charts, and saved analyses stay on this iPhone. Sign in with Apple manages your account and Credits, not chat sync. Deleting the app deletes this local history.")
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.muted)
+                }
+                Section("Open source") {
+                    Link("Source code and licenses", destination: URL(string: "https://github.com/Stelyra-Astro/StelyraAgent")!)
+                    Text("Stelyra Agent source is available on GitHub. Third-party components keep their own licenses.")
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.muted)
+                }
+                Section("About") {
+                    LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"))")
                 }
             }
             .navigationTitle("Settings")
+            .alert("Allow AI Analysis", isPresented: $showsAIConsent) {
+                Button("Not Now", role: .cancel) { }
+                Button("Allow") { model.grantAIConsent() }
+            } message: {
+                Text("Your question, selected context, bounded relevant conversation memory, and calculated chart evidence will be sent to the Stelyra Runtime and DeepSeek for AI analysis. Raw birth fields and precise coordinates are not sent as chart data unless you type them into your question.")
+            }
         }
     }
 }
