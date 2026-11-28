@@ -4,7 +4,7 @@ Use the English localization below. The user will capture device screenshots, en
 
 ## Product page text
 
-**App name:** Stelyra Agent
+**App name:** Stelyra: Astrology Agent
 
 **Subtitle:** Astrology, with context
 
@@ -18,7 +18,7 @@ Stelyra Agent is a conversation space for exploring astrology with your own char
 
 Ask about your natal chart, a relationship, or a period of time. Stelyra calculates supported charts on your iPhone and uses AI to interpret selected chart evidence. You can add people, choose a theme, and return to your local conversation history.
 
-Your profiles, conversations, saved charts, and analyses stay on this iPhone. Sign in with Apple manages your account and Credits; it does not sync your chats. If you uninstall the app, your local history is removed from the device and Stelyra cannot restore it.
+Your profiles, conversations, saved charts, and analyses stay on this iPhone. Sign in with Apple manages your account and Credits; it does not sync your chats. Signing out hides local content until you sign back into the same account on this iPhone. If you uninstall the app, your local history is removed from the device and Stelyra cannot restore it.
 
 AI analysis is optional and requires your permission. Your current question, selected context, bounded relevant conversation memory, and calculated evidence are sent to the Stelyra Runtime and its current AI provider, DeepSeek. The app does not send your complete chat archive or raw chart calculation payload by default.
 
@@ -62,8 +62,8 @@ The in-app AI consent must remain enabled before sending personal content to Dee
 
 ## Release gates to verify before submission
 
-- Both `https://sa.xiaoguiwk.top/health` and `https://as.xiaoguiwk.top/health` return HTTPS 200; the backup route may share a NAS origin but does not provide NAS failover.
-- Current NAS Runtime still uses `NODE_ENV=development`. Before public release, configure the real `APPLE_CLIENT_SECRET`, `DATA_ENCRYPTION_KEY`, Apple root certificates and `APPLE_ROOT_CA_PATHS`, numeric `APP_STORE_APP_APPLE_ID`, appropriate App Store verification environment/online checks, and then enable `NODE_ENV=production`. Do this only in the protected NAS `.env`, never in Git or the app. A release build using the current Runtime would not have complete production purchase/account behavior.
+- `https://as.xiaoguiwk.top/health` returns HTTPS 200 and is the default iOS endpoint. `sa.xiaoguiwk.top` is reserved as a future backup endpoint on another server; it is not yet configured and cannot be counted as available redundancy.
+- The NAS Runtime currently runs with `NODE_ENV=development` after a rollback: production-mode Sign in with Apple returned HTTP 500 when Apple's code exchange returned HTTP 400. The attempted client secret was signed with an App Store Connect API key, which is not a Sign in with Apple key. Obtain a separate Sign in with Apple private key associated with `com.xiaoguiwk.stelyraagent`, generate a fresh client secret, and verify a real login before restoring production mode. A protected NAS configuration copy contains the 32-byte encryption key, mounted Apple root certificate paths, numeric App Apple ID `6806758838`, and online StoreKit checks. Keep secrets only in protected NAS configuration. StoreKit remains in `Sandbox` for pre-release validation and must switch to `Production` before App Store availability.
 - Release build is 1.0 (1), Bundle ID `com.xiaoguiwk.stelyraagent`, matching Sign in with Apple, App Store product, RevenueCat offering, and Runtime Apple verification settings.
 - The current local Release build uses an Apple Development provisioning profile. Prepare an App Store distribution archive and upload/sign it from the user's Apple Developer account during submission.
 - The Privacy Policy and Terms URLs above show the 2026-11-28 local-data version after the GitHub Pages update.

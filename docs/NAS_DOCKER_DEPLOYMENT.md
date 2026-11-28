@@ -13,7 +13,7 @@ Runtime  http://192.168.0.103:8787  healthy
 Admin    http://192.168.0.103:8788  running
 ```
 
-2026-11-28 公网发布准备：`as.xiaoguiwk.top` 已通过 Cloudflare 到达 Runtime，`sa.xiaoguiwk.top` 仍待用户配置。两个域名目前指向同一 NAS，只能提供入口级备选，不能防护 NAS 故障。Runtime 当前仍使用 `NODE_ENV=development`，且生产必需的 `APPLE_CLIENT_SECRET`、`DATA_ENCRYPTION_KEY`、`APPLE_ROOT_CA_PATHS`、`APP_STORE_APP_APPLE_ID` 尚未配置。该状态不是可正式发布的生产配置；在启用公网正式访问和 StoreKit 交易前必须补齐并切换生产模式。
+2026-11-28 公网发布准备：`as.xiaoguiwk.top` 已通过 Cloudflare 到达 NAS Runtime，作为当前 iOS 默认地址；`sa.xiaoguiwk.top` 留作未来独立服务器备用地址，尚未配置。Runtime 曾切换 `NODE_ENV=production` 并配置 Apple client secret、32 字节加密密钥、G2/G3 验证根证书路径、数字 App Apple ID `6806758838` 和在线检查，但真实 Apple 登录在授权码交换阶段返回 HTTP 400，App 得到 500。所用私钥下载自 App Store Connect，属于不能用于 Sign in with Apple 的 API key；须在 Apple Developer 另建绑定当前 App ID 的 Sign in with Apple Key。已将受保护的 `.env` 恢复为切换前的开发配置并仅重建 Runtime，用户确认登录恢复，`as/health` 返回 200；诊断镜像 `aa7ab15` 只记录 Apple OAuth 错误码。失败的生产配置保存在 NAS 受保护的备份中，不应复用其中的 client secret。StoreKit 环境仍为 `Sandbox`；生产登录与购买验收未完成，不能宣称已可正式发布。SQLite 一致性备份位于 Runtime 命名卷内。
 
 两个 `linux/amd64` 镜像已经通过 Mac/Colima Buildx 构建并传到 NAS，iOS Debug 版已在实体 iPhone 12 mini 安装、启动并与旧 Interstellar App 并存。
 

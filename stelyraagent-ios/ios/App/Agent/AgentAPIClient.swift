@@ -371,13 +371,15 @@ actor AgentAPIClient {
         } catch {
             // Reads can be retried safely. Never replay a paid or account
             // mutation after an uncertain network timeout.
+            let alternateURL = baseURL == self.baseURL ? backupBaseURL : self.baseURL
             guard method == "GET",
-                  let backupBaseURL,
-                  backupBaseURL != baseURL else { throw error }
+                  let alternateURL,
+                  alternateURL != baseURL,
+                  await isHealthy(alternateURL) else { throw error }
             var backupRequest = request
-            backupRequest.url = backupBaseURL.appendingPathComponent(path.trimmingCharacters(in: CharacterSet(charactersIn: "/")))
+            backupRequest.url = alternateURL.appendingPathComponent(path.trimmingCharacters(in: CharacterSet(charactersIn: "/")))
             (data, response) = try await session.data(for: backupRequest)
-            selectedBaseURL = backupBaseURL
+            selectedBaseURL = alternateURL
             lastOriginProbe = Date()
         }
         guard let http = response as? HTTPURLResponse else { throw ClientError.invalidResponse }
@@ -407,7 +409,16 @@ actor AgentAPIClient {
         guard let backupBaseURL, backupBaseURL != baseURL else { return baseURL }
         if let selectedBaseURL, let lastOriginProbe,
            Date().timeIntervalSince(lastOriginProbe) < 30 { return selectedBaseURL }
-        let selected = await isHealthy(baseURL) ? baseURL : backupBaseURL
+        let selected: URL
+        if await isHealthy(baseURL) {
+            selected = baseURL
+        } else if await isHealthy(backupBaseURL) {
+            selected = backupBaseURL
+        } else {
+            // A missing backup must not replace the configured primary after
+            // a transient primary probe failure.
+            selected = baseURL
+        }
         selectedBaseURL = selected
         lastOriginProbe = Date()
         return selected

@@ -654,14 +654,14 @@
 				DEVELOPMENT_TEAM = KCC8FFFAA5;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = App/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Stelyra Agent";
+				INFOPLIST_KEY_CFBundleDisplayName = Stelyra;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Stelyra Agent uses your location only when you request it, to calculate local chart angles and houses.";
 				INFOPLIST_KEY_REVENUECAT_PUBLIC_SDK_KEY = "$(REVENUECAT_PUBLIC_SDK_KEY)";
 				INFOPLIST_KEY_STELYRAAGENT_CREDITS_PRODUCT_ID = "$(STELYRAAGENT_CREDITS_PRODUCT_ID)";
-				INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BASE_URL = "$(STELYRAAGENT_RUNTIME_BASE_URL)";
 				INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BACKUP_URL = "$(STELYRAAGENT_RUNTIME_BACKUP_URL)";
+				INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BASE_URL = "$(STELYRAAGENT_RUNTIME_BASE_URL)";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -673,8 +673,8 @@
 				PRODUCT_NAME = StelyraAgent;
 				SDKROOT = iphoneos;
 				STELYRAAGENT_CREDITS_PRODUCT_ID = com.xiaoguiwk.stelyraagent.credits10;
-				STELYRAAGENT_RUNTIME_BASE_URL = "https://sa.xiaoguiwk.top";
-				STELYRAAGENT_RUNTIME_BACKUP_URL = "https://as.xiaoguiwk.top";
+				STELYRAAGENT_RUNTIME_BACKUP_URL = "https://sa.xiaoguiwk.top";
+				STELYRAAGENT_RUNTIME_BASE_URL = "https://as.xiaoguiwk.top";
 				SUPPORTS_MACCATALYST = NO;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -813,14 +813,14 @@
 				DEVELOPMENT_TEAM = KCC8FFFAA5;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = App/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Stelyra Agent";
+				INFOPLIST_KEY_CFBundleDisplayName = Stelyra;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Stelyra Agent uses your location only when you request it, to calculate local chart angles and houses.";
 				INFOPLIST_KEY_REVENUECAT_PUBLIC_SDK_KEY = "$(REVENUECAT_PUBLIC_SDK_KEY)";
 				INFOPLIST_KEY_STELYRAAGENT_CREDITS_PRODUCT_ID = "$(STELYRAAGENT_CREDITS_PRODUCT_ID)";
-				INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BASE_URL = "$(STELYRAAGENT_RUNTIME_BASE_URL)";
 				INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BACKUP_URL = "$(STELYRAAGENT_RUNTIME_BACKUP_URL)";
+				INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BASE_URL = "$(STELYRAAGENT_RUNTIME_BASE_URL)";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -832,8 +832,8 @@
 				PRODUCT_NAME = StelyraAgent;
 				SDKROOT = iphoneos;
 				STELYRAAGENT_CREDITS_PRODUCT_ID = com.xiaoguiwk.stelyraagent.credits10;
-				STELYRAAGENT_RUNTIME_BASE_URL = "https://sa.xiaoguiwk.top";
-				STELYRAAGENT_RUNTIME_BACKUP_URL = "https://as.xiaoguiwk.top";
+				STELYRAAGENT_RUNTIME_BACKUP_URL = "https://sa.xiaoguiwk.top";
+				STELYRAAGENT_RUNTIME_BASE_URL = "https://as.xiaoguiwk.top";
 				SUPPORTS_MACCATALYST = NO;
 				TARGETED_DEVICE_FAMILY = 1;
 			};

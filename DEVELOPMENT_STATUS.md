@@ -134,7 +134,7 @@ No new product architecture phase is required before these integration checks.
 
 ## 2026-11-28 待办：访客与本地账号数据隔离
 
-- [ ] 退出 Apple 登录后，立即隐藏本机历史聊天、资料及其衍生内容；本地文件继续保留，不因退出而删除。重新登录后，只自动显示归属该 Apple 账号的本机记录和资料；访客不能查看或新增这些内容。切换到不同 Apple 账号时不得显示前一个账号的数据。现有无账号标记的本地数据需先设计安全归属/迁移方式，避免误归属。用户确认此项暂列待办，当前行为尚未实现，不得在隐私说明中声称已完成账号隔离。
+- [x] 退出 Apple 登录时隐藏本机历史聊天、资料及衍生内容；本地文件继续保留，同一账号重新登录后恢复。访客不能查看或新增；不同账号登录时锁住现有本地数据。用户确认项目没有真实用户，因此无归属标记的旧测试数据可清理。将来若正式支持多账号切换，仍需设计每账号独立的本地存储。
 
 ## 2026-11-28 输出长度与 History 检查点修复
 
@@ -156,8 +156,9 @@ No new product architecture phase is required before these integration checks.
 
 - AppIcon 使用用户给的蓝色星云图；Light 默认白底、灰白顶栏/底栏/History、淡蓝用户气泡，仍保留 System / Light / Dark 外观切换。More 菜单压缩行距，显示 Me、Profiles 人数、可用时 Apple 邮箱及 Credits。
 - 聊天输入的 `UITextView` 排版上限由 5 行增到 50 行，输入框显示高度上限由 92 增到 160 点，超出后内部滚动；Runtime 单题请求的 20,000 字符上限保持不变。
-- iOS 请求和 Runtime 归一化均固定英文回复。NAS 最终 Runtime 镜像 `stelyraagent/runtime:english-v2-20261128` 已按热修复手册部署并 healthy；部署前数据库一致性备份保存在 NAS 的 Runtime 数据卷中，重建后账号、钱包、Run 和 Credits 账本表仍可读。`as.xiaoguiwk.top/health` 经 HTTPS 返回 200，公开配置为 Prompt Policy 6；`sa.xiaoguiwk.top` 仍待 Cloudflare 配置。双域名指向同一 NAS，不提供物理冗余。
-- Release 项目设为 1.0 (1)，Debug/Release 主 API 地址为 `sa.xiaoguiwk.top`，备用 `as.xiaoguiwk.top`。主地址健康检查 3 秒超时切备用；付费请求不在不确定超时后自动重放，以保护 Credits 幂等性。
+- iOS 请求和 Runtime 归一化均固定英文回复。NAS Runtime 镜像 `stelyraagent/runtime:english-v2-20261128` 已按热修复手册部署并 healthy；数据库一致性备份保存在 NAS Runtime 数据卷中，重建前后账号、钱包、Run 和 Credits 账本计数一致。`as.xiaoguiwk.top/health` 经 HTTPS 返回 200，公开配置为 Prompt Policy 6；`sa.xiaoguiwk.top` 留作后续独立服务器入口，尚未配置。
+- Release 项目设为 1.0 (1)，Debug/Release 默认 API 地址改为 `as.xiaoguiwk.top`，`sa.xiaoguiwk.top` 为未来备用地址。主地址健康检查 3 秒超时切备用；付费请求不在不确定超时后自动重放，以保护 Credits 幂等性。App Store 名称设为 `Stelyra: Astrology Agent`，主屏幕短名称为 `Stelyra`。
 - App Store 文字、审核备注、隐私填写草稿与两张非截图的标题/搜索素材见 `docs/APP_STORE_1_0_BUILD_1.md`、`assets/app-store/`。Privacy/Terms 已按本地数据与当前服务商改写，GitHub Pages 部署成功，两个公开页面均显示 2026-11-28 版本。公开源码许可与 Settings 入口已添加。
-- **正式发布阻塞**：2026-11-28 再次读取运行中的 NAS 容器，状态为 running/healthy，但 `NODE_ENV=development`，`APPLE_CLIENT_SECRET`、`DATA_ENCRYPTION_KEY`、`APPLE_ROOT_CA_PATHS`、`APP_STORE_APP_APPLE_ID` 均未设置。Apple Root CA G2/G3 证书文件已放入 NAS Runtime secrets 目录并校验 SHA-256，但尚未启用。RevenueCat Offering / Sandbox 购买、Apple 登录与完整 Agent Run 尚需按发布要求验证；退出登录隐藏本地数据与账号归属按用户最新决定暂列待办，当前未实现，发布前隐私披露需如实反映。不能仅凭编译/健康检查宣称 1.0 可提交审核。按用户此前要求，本轮不运行功能测试。
-- 最新 iOS Debug 版已在连接的 iPhone 12 mini 安装；generic iOS Release 配置也编译通过，Info.plist 显示 1.0 (1) 与 `sa`/`as` 地址。但当前 Release 仅使用 Apple Development 签名，尚不是 App Store 分发归档。
+- NAS Runtime 的生产配置曾补齐 Apple client secret、32 字节加密密钥、G2/G3 根证书路径、数字 App Apple ID `6806758838` 及在线验证，且容器 healthy；但真实 Apple 登录的授权码交换返回 HTTP 400，App 显示 500。调查发现所用 `.p8` 下载自 App Store Connect，是不能用于 Sign in with Apple 的 API Key；需在 Apple Developer 创建绑定当前 App ID 的专用私钥。已将 NAS `.env` 回滚到原先开发配置，仅重建 Runtime；`as/health` 返回 200，用户确认登录恢复。当前诊断镜像 `aa7ab15` 仅记录 Apple OAuth 错误码，不记录授权码或密钥。先前的无效授权码探测即使用错误签名也返回 `invalid_grant`，不能视为 client secret 已获验证。失败的生产配置与原 `.env` 均保存在 NAS 受保护备份中，不应复用失败配置内的 client secret；SQLite 一致性备份与重建前后主要表计数均已核对。
+- **余下正式发布门槛**：生产模式 Apple 登录 500 的根因须定位并修复，再恢复生产配置；StoreKit 验证仍为 Sandbox，待购买验收后需切换 Production；RevenueCat Offering / Sandbox 购买和完整 Agent Run 仍需在发布分发版本验证。不能仅凭编译/健康检查宣称 1.0 可提交审核。
+- 最新 iOS Debug 版已在连接的 iPhone 12 mini 安装；Info.plist 显示 `Stelyra`、默认 `as`、备用 `sa`。修正了备用域名未配置时的错误切换：只有备用地址也健康才会选用，手机 Safari 已确认 `as/health` 可达。Debug 真机构建与 generic iOS Release 构建通过。当前仍不是 App Store 分发归档。

@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 import UIKit
 import Combine
@@ -28,7 +29,9 @@ struct StelyraAgentChatView: View {
     @State private var displayedSuggestion = ""
     @State private var isRenamingConversation = false
     @State private var proposedConversationTitle = ""
+    @State private var localOwnerID: String?
     private let latestMessageAnchorID = "agent.latest-message-anchor"
+    private static let localOwnerKey = "stelyraagent.local.owner.account-id.v1"
 
     fileprivate enum Sheet: String, Identifiable {
         case add
@@ -54,6 +57,12 @@ struct StelyraAgentChatView: View {
         let credentialStore = AgentCredentialStore()
         let apiClient = AgentAPIClient(backupBaseURL: AgentAPIClient.configuredBackupURL())
         let accountCoordinator = AgentAccountCoordinator(client: apiClient, credentialStore: credentialStore)
+        let existingOwnerID = UserDefaults.standard.string(forKey: Self.localOwnerKey)
+        let initialOwnerID = existingOwnerID ?? accountCoordinator.session?.accountID
+        if existingOwnerID == nil, let initialOwnerID {
+            // Existing installations with an active Apple session belong to that account.
+            UserDefaults.standard.set(initialOwnerID, forKey: Self.localOwnerKey)
+        }
         let storeKitCoordinator = AgentStoreKitCoordinator { [weak accountCoordinator] _, signedJWS in
             guard let accountCoordinator else { return false }
             return try await accountCoordinator.reconcileStoreTransaction(signedJWS: signedJWS)
@@ -75,10 +84,12 @@ struct StelyraAgentChatView: View {
             storeKit: storeKitCoordinator
         ))
         _runs = StateObject(wrappedValue: runCoordinator)
+        _localOwnerID = State(initialValue: initialOwnerID)
     }
 
     var body: some View {
         GeometryReader { geometry in
+            if canAccessLocalData {
             let sidebarWidth = geometry.size.width * 0.75
             ZStack(alignment: .leading) {
                 AgentConversationHistoryView(
@@ -235,6 +246,10 @@ struct StelyraAgentChatView: View {
                     if value.translation.width < 0 && isHistorySidebarOpen { closeHistorySidebar() }
                 }
             )
+            } else {
+                accountAccessGate
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+            }
         }
         .background(ScreenBackground())
         .alert("Rename conversation", isPresented: $isRenamingConversation) {
@@ -245,6 +260,12 @@ struct StelyraAgentChatView: View {
             Text("Choose a name for this conversation.")
         }
         .task {
+            if localOwnerID == nil && !account.isSignedIn {
+                // This pre-release installation has no real users. Discard unowned
+                // test data so a later sign-in cannot claim another person's data.
+                clearUnownedTestData()
+            }
+            guard canAccessLocalData else { return }
             ensureConversation()
             await account.refreshCredits()
             await loadModels()
@@ -255,6 +276,9 @@ struct StelyraAgentChatView: View {
                 revenueCat.clearIdentity()
                 return
             }
+            bindLocalOwnerIfUnclaimed(to: accountID)
+            guard localOwnerID == accountID else { return }
+            ensureConversation()
             await revenueCat.activate(accountID: accountID)
             // This is recovery of unfinished Apple transactions only. It is not
             // a RevenueCat consumable restore and never creates a new identity.
@@ -264,6 +288,24 @@ struct StelyraAgentChatView: View {
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await restorePersistedRunIfNeeded() }
+        }
+        .onChange(of: account.session?.accountID) { _, newAccountID in
+            if let newAccountID { bindLocalOwnerIfUnclaimed(to: newAccountID) }
+            if newAccountID == nil || localOwnerID != newAccountID {
+                closeHistorySidebar()
+                sheet = nil
+                input = ""
+                chips = []
+                conversationID = nil
+                dismissKeyboard()
+            }
+        }
+        .onChange(of: account.isSigningOut) { _, signingOut in
+            if signingOut {
+                sheet = nil
+                closeHistorySidebar()
+                dismissKeyboard()
+            }
         }
         .onChange(of: conversationID) { _, _ in
             refreshSuggestedQuestion()
@@ -282,6 +324,70 @@ struct StelyraAgentChatView: View {
         } message: {
             Text("Charts are calculated on this iPhone. For this analysis, Stelyra sends your question, selected context, bounded relevant conversation memory, and calculated astrology evidence to its Runtime and DeepSeek. Raw birth fields and precise coordinates are not sent as chart data, unless you type them into your question. You can turn off AI analysis in Settings.")
         }
+    }
+
+    private var canAccessLocalData: Bool {
+        guard !account.isSigningOut, let accountID = account.session?.accountID else { return false }
+        return localOwnerID == accountID
+    }
+
+    private func bindLocalOwnerIfUnclaimed(to accountID: String) {
+        guard localOwnerID == nil else { return }
+        UserDefaults.standard.set(accountID, forKey: Self.localOwnerKey)
+        localOwnerID = accountID
+    }
+
+    private func clearUnownedTestData() {
+        guard localOwnerID == nil, !account.isSignedIn else { return }
+        conversations.removeAll()
+        assets.removeAll()
+        analyses.removeAll()
+        model.erasePersonalData()
+    }
+
+    private var accountAccessGate: some View {
+        VStack(spacing: 20) {
+            Spacer()
+            Image(systemName: "sparkles")
+                .font(.system(size: 38))
+                .foregroundStyle(AppTheme.blue)
+            Text("Stelyra")
+                .font(.system(size: 30, weight: .bold))
+                .foregroundStyle(AppTheme.text)
+            if account.isSigningOut {
+                ProgressView("Signing out…")
+            } else if account.isSignedIn {
+                Text("This iPhone's private content belongs to another Stelyra account.")
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(AppTheme.muted)
+                Button("Sign Out") { Task { await account.signOut() } }
+                    .buttonStyle(.bordered)
+            } else {
+                Text("Sign in with Apple to see your private conversations and profiles on this iPhone.")
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(AppTheme.muted)
+                SignInWithAppleButton(.signIn) { request in
+                    account.configureAppleRequest(request)
+                } onCompletion: { result in
+                    Task { await account.completeAppleAuthorization(result) }
+                }
+                .signInWithAppleButtonStyle(.black)
+                .frame(height: 48)
+                .frame(maxWidth: 300)
+                .disabled(account.isBusy)
+            }
+            if let errorMessage = account.errorMessage {
+                Text(errorMessage)
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+            }
+            Spacer()
+            StelyraAgentLegalLinksView()
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(AppTheme.background)
     }
 
     private var messages: [AgentConversationMessage] {
@@ -647,6 +753,10 @@ struct StelyraAgentChatView: View {
                 storeKit: storeKit,
                 revenueCat: revenueCat,
                 openCredits: { sheet = .credits },
+                canSignOut: !runs.isWorking
+                    && runs.pendingInteraction == nil
+                    && !storeKit.hasPendingPurchase
+                    && !conversations.conversations.contains(where: { conversations.activeRuntimeCheckpoint(for: $0.id) != nil }),
                 onResetLocalData: clearLocalUserData,
                 onDeleteLocalData: clearLocalUserData
             )
@@ -782,6 +892,7 @@ struct StelyraAgentChatView: View {
     private func submitDraft() {
         let question = input.trimmed
         guard !question.isEmpty else { return }
+        guard canAccessLocalData else { return }
         guard account.isSignedIn else {
             dismissKeyboard()
             sheet = .account
@@ -944,10 +1055,18 @@ struct StelyraAgentChatView: View {
         assets.removeAll()
         analyses.removeAll()
         model.erasePersonalData()
+        if let accountID = account.session?.accountID {
+            UserDefaults.standard.set(accountID, forKey: Self.localOwnerKey)
+            localOwnerID = accountID
+        } else {
+            UserDefaults.standard.removeObject(forKey: Self.localOwnerKey)
+            localOwnerID = nil
+        }
         ensureConversation(replace: true)
     }
 
     private func ensureConversation(replace: Bool = false) {
+        guard canAccessLocalData else { return }
         if replace { conversationID = nil }
         if conversationID == nil { conversationID = conversations.createConversation().id }
 #if DEBUG

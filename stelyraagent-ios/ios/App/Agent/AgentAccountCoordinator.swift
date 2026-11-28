@@ -6,6 +6,7 @@ import Security
 final class AgentAccountCoordinator: ObservableObject {
     @Published private(set) var session: AgentAuthSession?
     @Published private(set) var isBusy = false
+    @Published private(set) var isSigningOut = false
     @Published private(set) var errorMessage: String?
     @Published private(set) var purchaseHistory: [AgentPurchaseRecord] = []
     @Published private(set) var subscriptionStatus: AgentSubscriptionResponse?
@@ -141,8 +142,12 @@ final class AgentAccountCoordinator: ObservableObject {
 
     func signOut() async {
         guard session != nil else { return }
+        isSigningOut = true
         isBusy = true
-        defer { isBusy = false }
+        defer {
+            isBusy = false
+            isSigningOut = false
+        }
         do {
             try await ensureFreshSession()
             try await client.logout()

@@ -103,7 +103,7 @@ targets:
         CURRENT_PROJECT_VERSION: 1
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: App/Info.plist
-        INFOPLIST_KEY_CFBundleDisplayName: "Stelyra Agent"
+        INFOPLIST_KEY_CFBundleDisplayName: "Stelyra"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -117,13 +117,13 @@ targets:
         SUPPORTS_MACCATALYST: NO
       configs:
         Debug:
-          STELYRAAGENT_RUNTIME_BASE_URL: https://sa.xiaoguiwk.top
-          STELYRAAGENT_RUNTIME_BACKUP_URL: https://as.xiaoguiwk.top
+          STELYRAAGENT_RUNTIME_BASE_URL: https://as.xiaoguiwk.top
+          STELYRAAGENT_RUNTIME_BACKUP_URL: https://sa.xiaoguiwk.top
           INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BASE_URL: "$(STELYRAAGENT_RUNTIME_BASE_URL)"
           INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BACKUP_URL: "$(STELYRAAGENT_RUNTIME_BACKUP_URL)"
         Release:
-          STELYRAAGENT_RUNTIME_BASE_URL: https://sa.xiaoguiwk.top
-          STELYRAAGENT_RUNTIME_BACKUP_URL: https://as.xiaoguiwk.top
+          STELYRAAGENT_RUNTIME_BASE_URL: https://as.xiaoguiwk.top
+          STELYRAAGENT_RUNTIME_BACKUP_URL: https://sa.xiaoguiwk.top
           INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BASE_URL: "$(STELYRAAGENT_RUNTIME_BASE_URL)"
           INFOPLIST_KEY_STELYRAAGENT_RUNTIME_BACKUP_URL: "$(STELYRAAGENT_RUNTIME_BACKUP_URL)"
     scheme:

@@ -7,6 +7,7 @@ struct StelyraAgentAccountView: View {
     @ObservedObject var storeKit: AgentStoreKitCoordinator
     @ObservedObject var revenueCat: AgentRevenueCatCoordinator
     let openCredits: () -> Void
+    let canSignOut: Bool
     let onResetLocalData: () -> Void
     let onDeleteLocalData: () -> Void
 
@@ -22,6 +23,12 @@ struct StelyraAgentAccountView: View {
                     if account.isSignedIn {
                         LabeledContent("Credits", value: account.credits.map(String.init) ?? "—")
                         Button("Sign Out") { Task { await account.signOut() } }
+                            .disabled(!canSignOut || account.isSigningOut)
+                        if !canSignOut {
+                            Text("Finish the current analysis or pending purchase before signing out.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
                     } else {
                         SignInWithAppleButton(.signIn) { request in
                             account.configureAppleRequest(request)
