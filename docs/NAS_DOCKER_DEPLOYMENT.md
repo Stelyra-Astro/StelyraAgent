@@ -13,7 +13,7 @@ Runtime  http://192.168.0.103:8787  healthy
 Admin    http://192.168.0.103:8788  running
 ```
 
-2026-11-28 公网发布准备：`as.xiaoguiwk.top` 已通过 Cloudflare 到达 NAS Runtime，作为当前 iOS 默认地址；`sa.xiaoguiwk.top` 留作未来独立服务器备用地址，尚未配置。Runtime 曾切换 `NODE_ENV=production` 并配置 Apple client secret、32 字节加密密钥、G2/G3 验证根证书路径、数字 App Apple ID `6806758838` 和在线检查，但真实 Apple 登录在授权码交换阶段返回 HTTP 400，App 得到 500。所用私钥下载自 App Store Connect，属于不能用于 Sign in with Apple 的 API key；须在 Apple Developer 另建绑定当前 App ID 的 Sign in with Apple Key。已将受保护的 `.env` 恢复为切换前的开发配置并仅重建 Runtime，用户确认登录恢复，`as/health` 返回 200；诊断镜像 `aa7ab15` 只记录 Apple OAuth 错误码。失败的生产配置保存在 NAS 受保护的备份中，不应复用其中的 client secret。StoreKit 环境仍为 `Sandbox`；生产登录与购买验收未完成，不能宣称已可正式发布。SQLite 一致性备份位于 Runtime 命名卷内。
+2026-11-28 公网发布准备：`as.xiaoguiwk.top` 已通过 Cloudflare 到达 NAS Runtime，作为当前 iOS 默认地址；`sa.xiaoguiwk.top` 留作未来独立服务器备用地址，尚未配置。此前从 App Store Connect 下载的 API Key 不能用于 Sign in with Apple；已改用 Apple Developer 的 Sign in with Apple Key `THZKKRSS94` 签名 client secret。Runtime 镜像 `aa7ab15` 当前以 `NODE_ENV=production` 运行且 healthy，用户确认真实 Apple 登录成功。生产配置包括 32 字节加密密钥、G2/G3 根证书路径、数字 App Apple ID `6806758838` 和在线 StoreKit 验证；StoreKit 环境仍为 `Sandbox`。切换前的开发 `.env` 和 SQLite 一致性备份保留在 NAS，原先错误 client secret 不再使用。购买、完整 Agent Run 和发布分发版本仍需验收，不能仅凭登录成功宣称可正式发布。
 
 两个 `linux/amd64` 镜像已经通过 Mac/Colima Buildx 构建并传到 NAS，iOS Debug 版已在实体 iPhone 12 mini 安装、启动并与旧 Interstellar App 并存。
 

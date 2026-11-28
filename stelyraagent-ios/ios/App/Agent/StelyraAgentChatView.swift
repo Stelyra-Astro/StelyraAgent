@@ -375,6 +375,11 @@ struct StelyraAgentChatView: View {
                 .frame(height: 48)
                 .frame(maxWidth: 300)
                 .disabled(account.isBusy)
+                if account.isBusy {
+                    ProgressView("Signing in…")
+                        .tint(AppTheme.blue)
+                        .accessibilityIdentifier("agent.account.signing-in")
+                }
             }
             if let errorMessage = account.errorMessage {
                 Text(errorMessage)
