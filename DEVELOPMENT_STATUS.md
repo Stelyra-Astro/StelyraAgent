@@ -158,6 +158,6 @@ No new product architecture phase is required before these integration checks.
 - 聊天输入的 `UITextView` 排版上限由 5 行增到 50 行，输入框显示高度上限由 92 增到 160 点，超出后内部滚动；Runtime 单题请求的 20,000 字符上限保持不变。
 - iOS 请求和 Runtime 归一化均固定英文回复。NAS 最终 Runtime 镜像 `stelyraagent/runtime:english-v2-20261128` 已按热修复手册部署并 healthy；部署前数据库一致性备份保存在 NAS 的 Runtime 数据卷中，重建后账号、钱包、Run 和 Credits 账本表仍可读。`as.xiaoguiwk.top/health` 经 HTTPS 返回 200，公开配置为 Prompt Policy 6；`sa.xiaoguiwk.top` 仍待 Cloudflare 配置。双域名指向同一 NAS，不提供物理冗余。
 - Release 项目设为 1.0 (1)，Debug/Release 主 API 地址为 `sa.xiaoguiwk.top`，备用 `as.xiaoguiwk.top`。主地址健康检查 3 秒超时切备用；付费请求不在不确定超时后自动重放，以保护 Credits 幂等性。
-- App Store 文字、审核备注、隐私填写草稿与两张非截图的标题/搜索素材见 `docs/APP_STORE_1_0_BUILD_1.md`、`assets/app-store/`。Privacy/Terms 源文件已按本地数据与当前服务商改写，等待 GitHub Pages 更新。公开源码许可与 Settings 入口已添加。
-- **正式发布阻塞**：NAS 仍为 `NODE_ENV=development`，生产必需的 Apple client secret、数据加密密钥、Apple 根证书路径与 App Store numeric Apple ID 尚未配置。RevenueCat Offering / Sandbox 购买、Apple 登录、完整 Agent Run 与访客本地数据隔离尚需按发布要求验证或完成；不能仅凭编译/健康检查宣称 1.0 可提交审核。按用户此前要求，本轮不运行功能测试。
+- App Store 文字、审核备注、隐私填写草稿与两张非截图的标题/搜索素材见 `docs/APP_STORE_1_0_BUILD_1.md`、`assets/app-store/`。Privacy/Terms 已按本地数据与当前服务商改写，GitHub Pages 部署成功，两个公开页面均显示 2026-11-28 版本。公开源码许可与 Settings 入口已添加。
+- **正式发布阻塞**：NAS 仍为 `NODE_ENV=development`，生产必需的 Apple client secret、数据加密密钥、Apple 根证书路径与 App Store numeric Apple ID 尚未配置。Apple Root CA G2/G3 证书文件已放入 NAS Runtime secrets 目录并校验 SHA-256，但尚未启用。RevenueCat Offering / Sandbox 购买、Apple 登录、完整 Agent Run 与访客本地数据隔离尚需按发布要求验证或完成；不能仅凭编译/健康检查宣称 1.0 可提交审核。按用户此前要求，本轮不运行功能测试。
 - 最新 iOS Debug 版已在连接的 iPhone 12 mini 安装；generic iOS Release 配置也编译通过，Info.plist 显示 1.0 (1) 与 `sa`/`as` 地址。但当前 Release 仅使用 Apple Development 签名，尚不是 App Store 分发归档。

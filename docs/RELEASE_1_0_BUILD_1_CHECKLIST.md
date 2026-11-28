@@ -8,14 +8,15 @@
 - [x] Set AI replies to English in both iOS requests and Runtime policy.
 - [x] Increase the composer text container from 5 to 50 lines, with a taller scrolling viewport.
 - [x] Set `sa.xiaoguiwk.top` as primary and `as.xiaoguiwk.top` as the backup in Debug/Release; fail over after a three-second primary health check without replaying uncertain paid requests. `sa` DNS/TLS route still pending.
-- [x] Draft accurate Privacy Policy and Terms of Use for local-only conversations, profiles, charts, and summaries; temporary AI context; Apple login/Credits; RevenueCat and DeepSeek. Public site update waits for GitHub push/Pages.
+- [x] Publish accurate Privacy Policy and Terms of Use for local-only conversations, profiles, charts, and summaries; temporary AI context; Apple login/Credits; RevenueCat and DeepSeek. GitHub Pages completed successfully, and both public pages show the November 28 version.
 - [x] Add open-source and license information in Settings and repository documentation.
 - [x] Set version 1.0 build 1. Debug device and generic iOS Release builds compile; Debug build is installed on the connected iPhone. Release currently uses Apple Development signing and is not an App Store distribution archive.
 - [ ] Complete network, privacy, entitlement, purchase, and data-path release gates. The user will do functional testing and App Store submission.
 - [x] Prepare App Store listing text, review notes, privacy disclosure worksheet, and non-screenshot marketing graphics. User will capture device screenshots.
 - [x] Deploy English Runtime image `stelyraagent/runtime:english-v2-20261128` on NAS; the current container is healthy, `as` HTTPS exposes prompt policy 6, and SQLite data is preserved.
+- [x] Stage Apple Root CA G2/G3 certificates in the NAS Runtime secrets directory and verify their SHA-256 checksums against the downloaded official certificates. Certificate paths are not yet enabled in Runtime configuration.
 - [ ] Switch Runtime to production configuration. Current NAS `.env` has `NODE_ENV=development`; `APPLE_CLIENT_SECRET`, `DATA_ENCRYPTION_KEY`, `APPLE_ROOT_CA_PATHS`, and numeric `APP_STORE_APP_APPLE_ID` are missing. Do not treat this as a public release.
-- [ ] Commit and push the reviewed release files to the StelyraAgent GitHub repository.
+- [x] Commit and push the reviewed release files to the StelyraAgent GitHub repository (`b3d874f` on `main`).
 
 ## Product backlog after 1.0
 
