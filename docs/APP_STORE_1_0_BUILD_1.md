@@ -26,13 +26,18 @@ Some AI analyses use Credits. The number of Credits required is shown before a R
 
 Astrology and AI interpretations are for reflection and entertainment. They are not guaranteed predictions or professional medical, legal, or financial advice.
 
+Terms of Use (Apple Standard EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy Policy: https://stelyra-astro.github.io/StelyraAgent/privacy/
+
 **What's New:** First release of Stelyra Agent: local chart calculation, private conversations, AI interpretation, Credits, and light/dark appearance.
 
 **Support URL:** `https://stelyra-astro.github.io/StelyraAgent/`
 
 **Privacy Policy URL:** `https://stelyra-astro.github.io/StelyraAgent/privacy/`
 
-**Terms of Use URL:** `https://stelyra-astro.github.io/StelyraAgent/terms/`
+**License Agreement / Terms of Use (Apple Standard EULA):** `https://www.apple.com/legal/internet-services/itunes/dev/stdeula/`
+
+Keep **License Agreement** set to Apple's standard agreement in App Store Connect; do not submit a custom EULA. If a Terms of Use link is needed in Description, paste the Apple Standard EULA URL above. The separate Stelyra service-terms page is not the app's EULA.
 
 **Copyright:** `© 2026 Stelyra`
 

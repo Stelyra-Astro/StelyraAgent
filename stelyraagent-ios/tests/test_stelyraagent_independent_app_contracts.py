@@ -203,7 +203,7 @@ def test_legal_destinations_use_the_published_policy_links_in_one_shared_view():
     assert 'https://stelyra-astro.github.io/StelyraAgent/privacy/' in support
     assert 'https://stelyra-astro.github.io/StelyraAgent/terms/' in support
     assert 'agent.legal.privacy' in support
-    assert 'agent.legal.terms' in support
+    assert 'agent.legal.eula' in support
 
 
 def test_conversation_history_can_switch_create_and_delete_conversations():

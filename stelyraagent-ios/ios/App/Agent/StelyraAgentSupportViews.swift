@@ -422,7 +422,7 @@ struct StelyraAgentInfoView: View {
 
 enum StelyraAgentLegalLinks {
     static let privacy = URL(string: "https://stelyra-astro.github.io/StelyraAgent/privacy/")!
-    static let terms = URL(string: "https://stelyra-astro.github.io/StelyraAgent/terms/")!
+    static let eula = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
 }
 
 struct StelyraAgentLegalLinksView: View {
@@ -438,8 +438,8 @@ struct StelyraAgentLegalLinksView: View {
             HStack(spacing: 16) {
                 Link("Privacy Policy", destination: StelyraAgentLegalLinks.privacy)
                     .accessibilityIdentifier("agent.legal.privacy")
-                Link("Terms of Use", destination: StelyraAgentLegalLinks.terms)
-                    .accessibilityIdentifier("agent.legal.terms")
+                Link("License Agreement (Apple EULA)", destination: StelyraAgentLegalLinks.eula)
+                    .accessibilityIdentifier("agent.legal.eula")
             }
             .font(.footnote.weight(.semibold))
         }
