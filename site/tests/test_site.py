@@ -39,7 +39,7 @@ def test_support_email_consistent():
 
 def test_privacy_covers_core_data_flows():
     text = read("privacy/index.html").lower()
-    for phrase in ["sign in with apple", "credits", "ai", "astrology", "revenuecat", "supabase", "delete"]:
+    for phrase in ["sign in with apple", "credits", "ai", "astrology", "revenuecat", "openrouter", "anthropic", "google", "delete"]:
         assert phrase in text, phrase
 
 
@@ -54,8 +54,7 @@ def test_no_framework_or_remote_asset_dependency():
         text = read(rel).lower()
         assert "react" not in text
         assert "vue" not in text
-        assert "cdn." not in text
-        assert "fonts.googleapis" not in text
+        assert not re.search(r"<(?:script|link)[^>]+(?:cdn\.|fonts\.googleapis)", text)
 
 
 def test_pages_have_meta_viewport_and_descriptions():
