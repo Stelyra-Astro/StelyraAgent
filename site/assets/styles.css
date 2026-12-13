@@ -241,6 +241,7 @@ img, svg { max-width: 100%; }
 }
 .site-footer a { color: var(--muted); text-decoration: none; }
 .site-footer a:hover { color: var(--text); }
+.footer-credit { margin-top: 6px; font-size: 11px; color: var(--faint); line-height: 1.5; }
 
 .legal-shell { width: min(calc(100% - 40px), var(--reading)); margin: 0 auto; }
 .legal-header-wrap { width: min(calc(100% - 40px), var(--max)); margin: 0 auto; }
